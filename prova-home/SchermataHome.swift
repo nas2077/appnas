@@ -59,7 +59,7 @@ final class SchermataHome: XCTestCase {
         var condividi = trova(safari, ["ShareButton", "Condividi", "Share"])
         if condividi == nil { // barra compatta: Condividi sta dietro ai tre puntini
             var puntini: XCUIElement?
-            for _ in 0..<6 where puntini == nil { chiudiSuggerimenti(); puntini = trova(safari, ["MoreMenuButton"], attesa: 4) }
+            for _ in 0..<6 where puntini == nil { chiudiSuggerimenti(); puntini = trova(safari, ["MoreMenuButton", "Altro", "More"], attesa: 4) }
             guard let altro = puntini else { scatta("4-puntini", safari); return XCTFail("non trovo i tre puntini") }
             altro.tap(); sleep(2); scatta("4-puntini", safari); condividi = trova(safari, ["ShareButton", "Condividi", "Share"], [.button, .cell, .menuItem])
         }
