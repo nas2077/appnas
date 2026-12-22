@@ -110,9 +110,9 @@ final class SchermataHome: XCTestCase {
     /// Confronto: lo stesso giro con un sito che non c'entra niente. Se resta bianco anche lui, è il finto iPhone.
     func test0Confronto() throws {
         apri("https://example.com/"); _ = safari.wait(for: .runningForeground, timeout: 30)
-        XCTAssertTrue(aspetta(safari, "Example Domain", "0-confronto-safari", 120), "neanche example.com si apre in Safari")
+        XCTAssertTrue(aspetta(safari, "Learn more", "0-confronto-safari", 120), "neanche example.com si apre in Safari")
         try mettiSullaHome("Example Domain", "0-")
-        let bene = apriIcona("Example Domain", "Example Domain", "0-confronto-app"); scatta("0-9-app", web); web.terminate()
+        let bene = apriIcona("Example Domain", "Learn more", "0-confronto-app"); scatta("0-9-app", web); web.terminate()
         XCTAssertTrue(bene, "neanche example.com si apre dall'icona")
     }
 
@@ -127,7 +127,9 @@ final class SchermataHome: XCTestCase {
         let bene = apriIcona("SecNas", "scene su", "9-app"); sleep(2); scatta("9-app", web)
         XCTAssertTrue(bene, "aperta dall'icona non trova i progressi")
         XCTAssertFalse(web.buttons["ShareButton"].exists, "si è aperta dentro Safari, non come app")
-        sleep(25) // il tempo di salvarsi tutto per quando manca la rete
+        guard let salva = trova(web, ["Salva"], [.link, .button]) else { throw Manca(cosa: "Salva") }
+        salva.tap() // l'app lo dice da sola quando ha messo via tutto per quando manca la rete
+        XCTAssertTrue(aspetta(web, "Pronta anche senza rete", "9b-salva", 120), "non mette via tutto per quando manca la rete"); scatta("9b-salva", web)
     }
 
     func test2SenzaRete() throws {
