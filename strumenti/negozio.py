@@ -1,4 +1,4 @@
-"""Scrive negozio/apps.json, il file che SideStore e AltStore leggono come un negozio.
+"""Scrive negozio/apps.json, l'elenco che la pagina appnas.pages.dev legge.
 python3 strumenti/negozio.py <numero di build> <data ISO>   (le IPA stanno in ipa/<id>.ipa)"""
 import hashlib, json, sys
 from pathlib import Path

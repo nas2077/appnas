@@ -23,7 +23,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with: { name: prova, path: "foto\nregistri", retention-days: 7 }
-      - name: Costruisci senza firma (la firma la mette SideStore)
+      - name: Costruisci senza firma
         run: |
           mkdir -p ipa
           for d in lavoro/*/; do id=$(basename "$d")
