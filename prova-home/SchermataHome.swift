@@ -46,20 +46,22 @@ final class SchermataHome: XCTestCase {
         app.descendants(matching: .staticText).matching(NSPredicate(format: "label CONTAINS 'scene su'")).firstMatch.waitForExistence(timeout: attesa)
     }
 
-    /// L'app aperta dall'icona: una foto ogni 20 secondi finché non ci sono i progressi, e quanto ci ha messo.
-    func aspettaApp(_ nome: String, _ massimo: TimeInterval) -> Bool {
+    /// Una foto ogni 20 secondi finché non ci sono i progressi, e quanto ci ha messo.
+    func aspetta(_ app: XCUIApplication, _ nome: String, _ massimo: TimeInterval) -> Bool {
         let inizio = Date(); var secondi: Int { Int(Date().timeIntervalSince(inizio)) }
         while Date().timeIntervalSince(inizio) < massimo {
-            if haProgressi(web, attesa: 20) { print("PAROLE \(nome): progressi dopo \(secondi) s"); return true }
-            scatta("\(nome)-dopo-\(secondi)s", web)
+            if haProgressi(app, attesa: 20) { print("PAROLE \(nome): progressi dopo \(secondi) s"); return true }
+            scatta("\(nome)-dopo-\(secondi)s", app)
         }
         print("PAROLE \(nome): niente dopo \(secondi) s"); return false
     }
 
     func test1MettiSullaHome() throws {
+        // una pagina che non c'entra niente: dice se il finto iPhone stesso è lento
+        XCUIDevice.shared.system.open(URL(string: "https://example.com/")!); _ = safari.wait(for: .runningForeground, timeout: 30)
+        let t = Date(), altra = safari.staticTexts["Example Domain"].firstMatch.waitForExistence(timeout: 120); print("PAROLE pagina qualsiasi: \(altra) dopo \(Int(Date().timeIntervalSince(t))) s"); scatta("0-pagina-qualsiasi")
         XCUIDevice.shared.system.open(URL(string: "https://secnas.pages.dev/#k=abcdefghijklmnopqrstuvwxyz")!)
-        _ = safari.wait(for: .runningForeground, timeout: 30)
-        XCTAssertTrue(haProgressi(safari, attesa: 60), "in Safari i progressi non arrivano"); scatta("1-safari")
+        XCTAssertTrue(aspetta(safari, "1-safari", 150), "in Safari i progressi non arrivano"); scatta("1-safari")
         XCUIDevice.shared.system.open(URL(string: "https://appnas.pages.dev/")!)
         guard let installa = trova(safari, ["Installa"], [.link], attesa: 40) else { scatta("2-appnas", safari); return XCTFail("manca Installa") }
         scatta("2-appnas"); installa.tap()
@@ -99,9 +101,9 @@ final class SchermataHome: XCTestCase {
 
         let icona = molla.icons["SecNas"].firstMatch
         XCTAssertTrue(icona.waitForExistence(timeout: 20), "l'icona non c'è"); sleep(8); scatta("8-home")
-        icona.tap(); var bene = aspettaApp("9-app", 150)
+        icona.tap(); var bene = aspetta(web, "9-app", 150)
         if !bene { // resta bianca: chiusa e riaperta parte?
-            web.terminate(); molla.activate(); sleep(2); icona.tap(); let dopo = aspettaApp("9-riaperta", 100); print("PAROLE riaperta: \(dopo)"); bene = false
+            web.terminate(); molla.activate(); sleep(2); icona.tap(); let dopo = aspetta(web, "9-riaperta", 100); print("PAROLE riaperta: \(dopo)"); bene = false
         }
         sleep(2); scatta("9-app", web)
         XCTAssertTrue(bene, "aperta dall'icona non trova i progressi")
