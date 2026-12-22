@@ -51,7 +51,7 @@ final class Stato: NSObject, ObservableObject {
         web.backgroundColor = UIColor(named: "Sfondo")
         web.scrollView.backgroundColor = UIColor(named: "Sfondo")
         #if DEBUG
-        web.isInspectable = true
+        if #available(iOS 16.4, *) { web.isInspectable = true }
         #endif
         riprova()
     }

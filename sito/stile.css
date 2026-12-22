@@ -1,0 +1,25 @@
+@font-face { font-family: Onest; src: url(font/onest-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --blu: #003b5c; --blu-2: #1d5573; --cielo: #5bc2e7; --fondo: #eaf4f9; --riga: #c5dde9; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--blu); font: 400 1.0625rem/1.5 Onest, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+main { max-width: 34rem; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 22px calc(40px + env(safe-area-inset-bottom)); }
+header img { display: block; height: 52px; width: auto; }
+h1 { font-size: clamp(2rem, 9vw, 2.75rem); line-height: 1.05; letter-spacing: -.03em; font-weight: 750; margin: 34px 0 12px; text-wrap: balance; }
+h2 { font-size: 1.25rem; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 6px; }
+p { margin: 0 0 14px; max-width: 36em; }
+.intro { font-size: 1.125rem; margin-bottom: 26px; }
+a { color: inherit; text-underline-offset: 3px; }
+.app { list-style: none; margin: 0 0 44px; padding: 0; display: grid; gap: 28px; }
+.app li:not(.attesa) { display: grid; grid-template-columns: 84px 1fr; gap: 6px 16px; align-items: center; }
+.app img { width: 84px; height: 84px; border-radius: 19px; grid-row: span 2; align-self: start; }
+.app h2 { font-size: 1.375rem; margin: 0; }
+.app p { margin: 0; color: var(--blu-2); line-height: 1.4; }
+.app .azioni { grid-column: 1 / -1; display: flex; gap: 10px; margin-top: 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 22px; border-radius: 26px; font-weight: 700; text-decoration: none; background: var(--blu); color: #fff; border: 2px solid var(--blu); }
+.azioni .btn { flex: 1; }
+.btn.chiaro { background: transparent; color: var(--blu); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible, a:focus-visible { outline: 3px solid var(--cielo); outline-offset: 3px; }
+@media (hover: hover) { .btn:hover { background: var(--blu-2); border-color: var(--blu-2); color: #fff; } }
+section { border-top: 2px solid var(--riga); padding: 24px 0 26px; }
+footer { border-top: 2px solid var(--riga); padding-top: 20px; }

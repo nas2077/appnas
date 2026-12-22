@@ -6,3 +6,4 @@ foto/
 registri/
 Payload/
 __pycache__/
+.wrangler/
