@@ -124,7 +124,7 @@ final class SchermataHome: XCTestCase {
         metti.tap()
         XCTAssertTrue(aspetta(safari, "Quattro tocchi", "3-guida", 40), "la guida non si apre"); sleep(2); scatta("3-guida", safari)
         try mettiSullaHome("SecNas", "")
-        let bene = apriIcona("SecNas", "scene su", "9-app"); sleep(2); scatta("9-app", web)
+        let bene = apriIcona("SecNas", "scene su", "9-app"); sleep(2); scatta("9-app", web); sleep(5); scatta("9-app-dopo") // la seconda dice se lo schermo si ridisegna da solo
         XCTAssertTrue(bene, "aperta dall'icona non trova i progressi")
         XCTAssertFalse(web.buttons["ShareButton"].exists, "si è aperta dentro Safari, non come app")
         guard let salva = trova(web, ["Salva"], [.link, .button]) else { throw Manca(cosa: "Salva") }
