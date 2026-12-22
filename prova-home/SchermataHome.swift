@@ -119,10 +119,10 @@ final class SchermataHome: XCTestCase {
     func test1MettiSullaHome() throws {
         apri("https://secnas.pages.dev/#k=abcdefghijklmnopqrstuvwxyz"); _ = safari.wait(for: .runningForeground, timeout: 30)
         XCTAssertTrue(aspetta(safari, "scene su", "1-safari", 120), "in Safari i progressi non arrivano"); scatta("1-safari")
-        apri("https://appnas.pages.dev/")
-        guard let installa = trova(safari, ["Installa"], [.link], attesa: 40) else { scatta("2-appnas", safari); throw Manca(cosa: "Installa") }
-        scatta("2-appnas"); installa.tap()
-        XCTAssertTrue(safari.staticTexts["Mettila tra le tue app"].firstMatch.waitForExistence(timeout: 30)); sleep(2); scatta("3-guida", safari)
+        // il tasto in cima alla Home: si deve poter toccare senza scorrere
+        guard let metti = trova(safari, ["Mettila tra le tue app"], [.link], attesa: 20) else { scatta("2-tasto", safari); throw Manca(cosa: "il tasto «Mettila tra le tue app»") }
+        metti.tap()
+        XCTAssertTrue(aspetta(safari, "Quattro tocchi", "3-guida", 40), "la guida non si apre"); sleep(2); scatta("3-guida", safari)
         try mettiSullaHome("SecNas", "")
         let bene = apriIcona("SecNas", "scene su", "9-app"); sleep(2); scatta("9-app", web)
         XCTAssertTrue(bene, "aperta dall'icona non trova i progressi")
