@@ -32,11 +32,13 @@ final class SchermataHome: XCTestCase {
         return nil
     }
 
-    /// Su un iPhone appena acceso Safari mostra dei suggerimenti in un fumetto: si chiudono toccando fuori.
+    /// Su un iPhone appena acceso Safari mostra dei suggerimenti in un fumetto: si chiudono con la loro X.
     func chiudiSuggerimenti() {
-        for _ in 0..<4 {
-            guard safari.otherElements["PopoverDismissRegion"].firstMatch.exists || safari.popovers.firstMatch.exists else { return }
-            safari.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.06)).tap(); sleep(2)
+        for giro in 0..<5 {
+            guard safari.popovers.firstMatch.exists || safari.otherElements["TipView"].firstMatch.exists else { return }
+            let x = safari.buttons["xmark.circle.fill"].firstMatch
+            if giro < 3, x.exists { x.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap() } else { safari.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.3)).tap() }
+            sleep(2)
         }
     }
 
