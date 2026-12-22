@@ -1,24 +1,19 @@
 # appnas
 
-Le app di nas, da installare sull'iPhone senza App Store. Si parte da qui: **[appnas.pages.dev](https://appnas.pages.dev)**
+Le app di nas, dritte sulla schermata Home del telefono: **[appnas.pages.dev](https://appnas.pages.dev)**
 
-GitHub le costruisce, le prova su un finto iPhone e le mette nel negozio. Le installa [SideStore](https://sidestore.io) (o AltStore), che è gratis e usa il tuo Apple ID.
+Si aprono dal loro sito e si mettono tra le app con «Aggiungi alla schermata Home»: icona, schermo intero, funzionano senza rete. Niente App Store, niente computer, niente da rinnovare.
 
-| App | Cosa fa | Nel browser |
+| App | Cosa fa | Dove |
 |---|---|---|
 | SecNas | La Security+ (SY0-801) imparata giocando. Non ufficiale, non legata a CompTIA | [secnas.pages.dev](https://secnas.pages.dev) |
 
 ## Aggiungere un'app
 
-Qualsiasi app web con indirizzo `https` può entrare. Serve una cartella `app/<nome>/` con:
+Serve una cartella `app/<nome>/` con `app.json` (nome, indirizzo, colore di sfondo, descrizione) e `icona.png` (1024x1024, senza trasparenza). Dopo qualche minuto compare su appnas.pages.dev. Il tasto Installa apre `<indirizzo>#installa`: è l'app a mostrare lì i tre passi.
 
-- `app.json`: nome, indirizzo, colore di sfondo, descrizione (copia quello di `secnas`);
-- `icona.png`: 1024x1024, senza trasparenza;
-- `prova.js`, se vuoi che venga provata da sola prima di uscire.
+## Il guscio nativo
 
-Al resto pensa `.github/workflows/costruisci.yml`: dopo qualche minuto l'app è nel negozio. Il contenuto resta sul sito, quindi si aggiorna senza reinstallare niente.
+`guscio/App.swift` trasforma la stessa app web in un'app iPhone compilata, e `.github/workflows/costruisci.yml` la costruisce e la prova su un finto iPhone. Serve solo se un giorno si passa da TestFlight o App Store, che chiedono l'account sviluppatore di Apple.
 
-## Da sapere
-
-- Con un Apple ID gratuito si tengono 3 app installate, SideStore compreso, e vanno rinnovate ogni 7 giorni. SideStore lo fa da solo.
-- L'app funziona senza rete se il sito lo prevede (service worker): il guscio in `guscio/App.swift` lo permette.
+`.github/workflows/schermata-home.yml` invece prova il giro vero in Safari: apre la pagina, aggiunge l'icona, la apre e controlla i progressi, anche senza rete.

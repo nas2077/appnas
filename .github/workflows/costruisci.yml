@@ -3,7 +3,7 @@ name: costruisci
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'guscio/**', 'strumenti/**', '.github/workflows/**']
+    paths: ['app/**', 'guscio/**', 'strumenti/**']
   workflow_dispatch: {}
 permissions: { contents: write }
 concurrency: { group: costruisci, cancel-in-progress: false }

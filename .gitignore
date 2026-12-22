@@ -7,3 +7,5 @@ registri/
 Payload/
 __pycache__/
 .wrangler/
+prova-home/dd/
+prova-home/*.xcodeproj/

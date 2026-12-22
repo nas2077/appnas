@@ -21,5 +21,4 @@ a { color: inherit; text-underline-offset: 3px; }
 .btn:active { transform: translateY(1px); }
 .btn:focus-visible, a:focus-visible { outline: 3px solid var(--cielo); outline-offset: 3px; }
 @media (hover: hover) { .btn:hover { background: var(--blu-2); border-color: var(--blu-2); color: #fff; } }
-section { border-top: 2px solid var(--riga); padding: 24px 0 26px; }
 footer { border-top: 2px solid var(--riga); padding-top: 20px; }
