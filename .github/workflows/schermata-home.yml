@@ -11,7 +11,7 @@ permissions: { contents: read }
 jobs:
   prova:
     runs-on: ${{ inputs.macchina || 'macos-26' }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Finto iPhone in italiano
@@ -31,6 +31,9 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b > /dev/null
           xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array it-IT; xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string it_IT
           xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
+      - name: Confronto con un sito qualsiasi
+        continue-on-error: true
+        run: cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test0Confronto 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}
       - name: Metti sulla schermata Home e apri dall'icona
         run: cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test1MettiSullaHome 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}
       - name: Stacca la rete e riapri
@@ -42,7 +45,7 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/schermata/crash; find ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports \( -name '*.ips' -o -name '*.crash' \) -mmin -60 -exec cp {} /tmp/schermata/crash/ \; 2>/dev/null; ls -la /tmp/schermata/crash
-          xcrun simctl spawn "$UDID" log show --last 14m --style compact --info --predicate 'process == "Web" OR process CONTAINS "WebKit" OR process CONTAINS "webapp" OR eventMessage CONTAINS[c] "WebContent"' 2>/dev/null | tail -c 60000000 | gzip > /tmp/schermata/registro.txt.gz
+          xcrun simctl spawn "$UDID" log show --last 25m --style compact --info --predicate 'process == "Web" OR process CONTAINS "WebKit" OR process CONTAINS "webapp" OR eventMessage CONTAINS[c] "WebContent"' 2>/dev/null | tail -c 60000000 | gzip > /tmp/schermata/registro.txt.gz
       - name: Tieni le foto
         if: always()
         uses: actions/upload-artifact@v4

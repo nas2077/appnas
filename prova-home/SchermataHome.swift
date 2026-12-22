@@ -3,6 +3,8 @@ import XCTest
 /// Le mosse vere di una persona: apre la pagina in Safari, mette l'icona sulla schermata Home, la apre e ritrova i suoi progressi.
 /// Il salvataggio di prova ha qualche risposta: se l'app parte vuota al posto di «scene su» scrive «Ci sono … scene».
 final class SchermataHome: XCTestCase {
+    struct Manca: Error { let cosa: String }
+
     let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
     let molla = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let web = XCUIApplication(bundleIdentifier: "com.apple.webapp")
@@ -17,6 +19,8 @@ final class SchermataHome: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(foto)/\(nome).png"))
         if let app { try? app.debugDescription.write(toFile: "\(foto)/\(nome).txt", atomically: true, encoding: .utf8) }
     }
+
+    func apri(_ indirizzo: String) { XCUIDevice.shared.system.open(URL(string: indirizzo)!) }
 
     /// Il primo elemento toccabile con una di queste scritte (o identificatori).
     func trova(_ app: XCUIApplication, _ frasi: [String], _ tipi: [XCUIElement.ElementType] = [.button], attesa: TimeInterval = 8) -> XCUIElement? {
@@ -42,43 +46,43 @@ final class SchermataHome: XCTestCase {
         }
     }
 
-    func haProgressi(_ app: XCUIApplication, attesa: TimeInterval) -> Bool {
-        app.descendants(matching: .staticText).matching(NSPredicate(format: "label CONTAINS 'scene su'")).firstMatch.waitForExistence(timeout: attesa)
-    }
-
-    /// Una foto ogni 20 secondi finché non ci sono i progressi, e quanto ci ha messo.
-    func aspetta(_ app: XCUIApplication, _ nome: String, _ massimo: TimeInterval) -> Bool {
-        let inizio = Date(); var secondi: Int { Int(Date().timeIntervalSince(inizio)) }
+    /// Aspetta una scritta, con una foto a ogni giro finché non c'è, e dice quanto ci ha messo.
+    func aspetta(_ app: XCUIApplication, _ testo: String, _ nome: String, _ massimo: TimeInterval) -> Bool {
+        let inizio = Date()
+        let q = app.descendants(matching: .staticText).matching(NSPredicate(format: "label CONTAINS %@", testo))
         while Date().timeIntervalSince(inizio) < massimo {
-            if haProgressi(app, attesa: 20) { print("PAROLE \(nome): progressi dopo \(secondi) s"); return true }
-            scatta("\(nome)-dopo-\(secondi)s", app)
+            let c = q.firstMatch.waitForExistence(timeout: 20), s = Int(Date().timeIntervalSince(inizio))
+            if c { print("PAROLE \(nome): pronta dopo \(s) s"); return true }
+            scatta("\(nome)-bianca-\(s)s", app)
         }
-        print("PAROLE \(nome): niente dopo \(secondi) s"); return false
+        print("PAROLE \(nome): niente dopo \(Int(Date().timeIntervalSince(inizio))) s")
+        return false
     }
 
-    func test1MettiSullaHome() throws {
-        // una pagina che non c'entra niente: dice se il finto iPhone stesso è lento
-        XCUIDevice.shared.system.open(URL(string: "https://example.com/")!); _ = safari.wait(for: .runningForeground, timeout: 30)
-        let t = Date(), altra = safari.staticTexts["Example Domain"].firstMatch.waitForExistence(timeout: 120); print("PAROLE pagina qualsiasi: \(altra) dopo \(Int(Date().timeIntervalSince(t))) s"); scatta("0-pagina-qualsiasi")
-        XCUIDevice.shared.system.open(URL(string: "https://secnas.pages.dev/#k=abcdefghijklmnopqrstuvwxyz")!)
-        XCTAssertTrue(aspetta(safari, "1-safari", 150), "in Safari i progressi non arrivano"); scatta("1-safari")
-        XCUIDevice.shared.system.open(URL(string: "https://appnas.pages.dev/")!)
-        guard let installa = trova(safari, ["Installa"], [.link], attesa: 40) else { scatta("2-appnas", safari); return XCTFail("manca Installa") }
-        scatta("2-appnas"); installa.tap()
-        XCTAssertTrue(safari.staticTexts["Mettila tra le tue app"].firstMatch.waitForExistence(timeout: 30)); sleep(2); scatta("3-guida", safari)
+    /// Apre l'icona come farebbe una persona: se resta bianca la chiude e la riapre.
+    func apriIcona(_ icona: String, _ testo: String, _ nome: String) -> Bool {
+        molla.icons[icona].firstMatch.tap()
+        if aspetta(web, testo, nome, 60) { return true }
+        web.terminate(); molla.activate(); sleep(2)
+        molla.icons[icona].firstMatch.tap()
+        return aspetta(web, testo, nome + "-riaperta", 90)
+    }
 
+    /// Dalla pagina aperta in Safari all'icona: Condividi, Visualizza altro, Aggiungi alla schermata Home, Aggiungi.
+    func mettiSullaHome(_ icona: String, _ n: String) throws {
         chiudiSuggerimenti()
         var condividi = trova(safari, ["ShareButton", "Condividi", "Share"])
-        if condividi == nil { // barra compatta: Condividi sta dietro ai tre puntini
-            var puntini: XCUIElement?
-            for _ in 0..<6 where puntini == nil { chiudiSuggerimenti(); puntini = trova(safari, ["MoreMenuButton", "Altro", "More"], attesa: 4) }
-            guard let altro = puntini else { scatta("4-puntini", safari); return XCTFail("non trovo i tre puntini") }
-            altro.tap(); sleep(2); scatta("4-puntini", safari); condividi = trova(safari, ["ShareButton", "Condividi", "Share"], [.button, .cell, .menuItem])
+        if condividi == nil { // barra compatta: Condividi sta dentro il menu della pagina (tre puntini su iOS 26, lineette accanto all'indirizzo su iOS 27)
+            var menu: XCUIElement?
+            for _ in 0..<6 where menu == nil { chiudiSuggerimenti(); menu = trova(safari, ["MoreMenuButton", "Altro", "More"], attesa: 4) }
+            guard let menu else { scatta(n + "4-menu", safari); throw Manca(cosa: "il menu della pagina") }
+            print("PAROLE menu = \(menu.label)"); menu.tap(); sleep(2); scatta(n + "4-menu", safari)
+            condividi = trova(safari, ["ShareButton", "Condividi", "Share"], [.button, .cell, .menuItem])
         }
-        guard let condividi else { return XCTFail("non trovo Condividi") }
-        print("PAROLE condividi = \(condividi.label)"); condividi.tap(); sleep(3); scatta("5-condividi", safari)
+        guard let condividi else { throw Manca(cosa: "Condividi") }
+        print("PAROLE condividi = \(condividi.label)"); condividi.tap(); sleep(3); scatta(n + "5-condividi", safari)
 
-        // iOS 26: la voce sta dietro all'ultimo tasto della riga delle azioni (actionGroupCell), non all'«Altro» della riga delle app.
+        // la voce sta dietro all'ultimo tasto della riga delle azioni (actionGroupCell), non all'«Altro» della riga delle app
         let nomi = ["Aggiungi alla schermata Home", "Aggiungi a schermata Home", "Aggiungi a Home", "Add to Home Screen"]
         let p = NSPredicate(format: "identifier == 'actionGroupCell' AND (label CONTAINS[c] 'altr' OR label CONTAINS[c] 'more')")
         var voce: XCUIElement?, aperto = false; let inizio = Date()
@@ -86,36 +90,52 @@ final class SchermataHome: XCTestCase {
             voce = trova(safari, nomi, [.cell, .button], attesa: 1); if voce != nil { break }
             if !aperto { // il foglio può metterci diversi secondi a riempirsi
                 if let altro = safari.cells.matching(p).allElementsBoundByIndex.last, altro.exists, altro.isHittable {
-                    scatta("5a-pieno", safari); print("PAROLE mostra altro = \(altro.label)"); altro.tap(); aperto = true; sleep(3); scatta("5b-altro", safari)
+                    scatta(n + "5a-pieno", safari); print("PAROLE mostra altro = \(altro.label)"); altro.tap(); aperto = true; sleep(3)
                 }
             } else {
                 safari.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.85)).press(forDuration: 0.05, thenDragTo: safari.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.45))); sleep(1)
             }
         }
-        scatta("6-voce", safari)
-        guard let voce else { return XCTFail("non trovo «Aggiungi alla schermata Home»") }
+        scatta(n + "6-voce", safari)
+        guard let voce else { throw Manca(cosa: "«Aggiungi alla schermata Home»") }
         print("PAROLE voce = \(voce.label)"); voce.tap(); sleep(4)
-        guard let ok = trova(safari, ["Aggiungi", "Add"], attesa: 40) else { scatta("7-aggiungi", safari); return XCTFail("non trovo Aggiungi") }
-        scatta("7-aggiungi", safari)
+        guard let ok = trova(safari, ["Aggiungi", "Add"], attesa: 40) else { scatta(n + "7-aggiungi", safari); throw Manca(cosa: "Aggiungi") }
+        for _ in 0..<60 where !ok.isEnabled { usleep(500_000) } // si accende quando Safari ha letto nome e indirizzo
+        sleep(1); scatta(n + "7-aggiungi", safari)
         print("PAROLE aggiungi = \(ok.label)"); ok.tap()
+        guard molla.icons[icona].firstMatch.waitForExistence(timeout: 30) else { scatta(n + "8-home", molla); throw Manca(cosa: "l'icona \(icona)") }
+        sleep(8); scatta(n + "8-home")
+    }
 
-        let icona = molla.icons["SecNas"].firstMatch
-        XCTAssertTrue(icona.waitForExistence(timeout: 20), "l'icona non c'è"); sleep(8); scatta("8-home")
-        icona.tap(); var bene = aspetta(web, "9-app", 150)
-        if !bene { // resta bianca: chiusa e riaperta parte?
-            web.terminate(); molla.activate(); sleep(2); icona.tap(); let dopo = aspetta(web, "9-riaperta", 100); print("PAROLE riaperta: \(dopo)"); bene = false
-        }
-        sleep(2); scatta("9-app", web)
+    /// Confronto: lo stesso giro con un sito che non c'entra niente. Se resta bianco anche lui, è il finto iPhone.
+    func test0Confronto() throws {
+        apri("https://example.com/"); _ = safari.wait(for: .runningForeground, timeout: 30)
+        XCTAssertTrue(aspetta(safari, "Example Domain", "0-confronto-safari", 120), "neanche example.com si apre in Safari")
+        try mettiSullaHome("Example Domain", "0-")
+        let bene = apriIcona("Example Domain", "Example Domain", "0-confronto-app"); scatta("0-9-app", web); web.terminate()
+        XCTAssertTrue(bene, "neanche example.com si apre dall'icona")
+    }
+
+    func test1MettiSullaHome() throws {
+        apri("https://secnas.pages.dev/#k=abcdefghijklmnopqrstuvwxyz"); _ = safari.wait(for: .runningForeground, timeout: 30)
+        XCTAssertTrue(aspetta(safari, "scene su", "1-safari", 120), "in Safari i progressi non arrivano"); scatta("1-safari")
+        apri("https://appnas.pages.dev/")
+        guard let installa = trova(safari, ["Installa"], [.link], attesa: 40) else { scatta("2-appnas", safari); throw Manca(cosa: "Installa") }
+        scatta("2-appnas"); installa.tap()
+        XCTAssertTrue(safari.staticTexts["Mettila tra le tue app"].firstMatch.waitForExistence(timeout: 30)); sleep(2); scatta("3-guida", safari)
+        try mettiSullaHome("SecNas", "")
+        let bene = apriIcona("SecNas", "scene su", "9-app"); sleep(2); scatta("9-app", web)
         XCTAssertTrue(bene, "aperta dall'icona non trova i progressi")
         XCTAssertFalse(web.buttons["ShareButton"].exists, "si è aperta dentro Safari, non come app")
         sleep(25) // il tempo di salvarsi tutto per quando manca la rete
     }
 
     func test2SenzaRete() throws {
-        web.terminate(); molla.activate(); molla.icons["SecNas"].firstMatch.tap()
-        let bene = haProgressi(web, attesa: 40); scatta("10-senza-rete", web); XCTAssertTrue(bene, "senza rete non si apre con i progressi")
-        guard let gioca = trova(web, ["Gioca"]) else { return XCTFail("manca Gioca") }
-        gioca.tap(); guard let rispondi = web.buttons.matching(NSPredicate(format: "label == 'Rispondi' OR label == 'Entra nel capitolo'")).firstMatch as XCUIElement?, rispondi.waitForExistence(timeout: 20) else { scatta("11-gioco", web); return XCTFail("senza rete non si gioca") }
-        sleep(1); scatta("11-gioco")
+        web.terminate(); molla.activate()
+        let bene = apriIcona("SecNas", "scene su", "10-senza-rete"); scatta("10-senza-rete", web); XCTAssertTrue(bene, "senza rete non si apre con i progressi")
+        guard let gioca = trova(web, ["Gioca"]) else { throw Manca(cosa: "Gioca") }
+        gioca.tap()
+        let rispondi = web.buttons.matching(NSPredicate(format: "label == 'Rispondi' OR label == 'Entra nel capitolo'")).firstMatch
+        XCTAssertTrue(rispondi.waitForExistence(timeout: 20), "senza rete non si gioca"); sleep(1); scatta("11-gioco")
     }
 }
