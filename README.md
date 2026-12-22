@@ -10,7 +10,7 @@ Si aprono dal loro sito e si mettono tra le app con «Aggiungi alla schermata Ho
 
 ## Aggiungere un'app
 
-Serve una cartella `app/<nome>/` con `app.json` (nome, indirizzo, colore di sfondo, descrizione) e `icona.png` (1024x1024, senza trasparenza). Dopo qualche minuto compare su appnas.pages.dev. Il tasto Installa apre `<indirizzo>#installa`: è l'app a mostrare lì i tre passi.
+Serve una cartella `app/<nome>/` con `app.json` (nome, indirizzo, colore di sfondo, descrizione) e `icona.png` (1024x1024, senza trasparenza). Dopo qualche minuto compare su appnas.pages.dev. Il tasto Installa apre `<indirizzo>#installa`: è l'app a mostrare lì i passi da fare.
 
 ## Il guscio nativo
 
