@@ -1,0 +1,37 @@
+{
+  "name": "appnas",
+  "subtitle": "Le app di nas",
+  "description": "App personali, gratis, da installare senza App Store.",
+  "website": "https://appnas.pages.dev",
+  "iconURL": "https://raw.githubusercontent.com/nas2077/appnas/main/negozio/icona.png",
+  "tintColor": "003b5c",
+  "apps": [
+    {
+      "name": "SecNas",
+      "bundleIdentifier": "it.nas.secnas",
+      "developerName": "nas",
+      "subtitle": "La Security+ imparata giocando",
+      "localizedDescription": "Impari la Security+ (SY0-801) rispondendo a scene dentro una storia, una alla volta. Quello che sbagli torna finché non lo sai. Funziona anche senza rete.\n\nApp personale e non ufficiale: non è legata a CompTIA.",
+      "iconURL": "https://raw.githubusercontent.com/nas2077/appnas/main/app/secnas/icona.png",
+      "tintColor": "191630",
+      "webURL": "https://secnas.pages.dev/",
+      "versions": [
+        {
+          "version": "1.0.2",
+          "buildVersion": "2",
+          "date": "2026-12-22T02:39:37Z",
+          "localizedDescription": "I contenuti si aggiornano da soli dentro l'app.",
+          "downloadURL": "https://github.com/nas2077/appnas/releases/download/secnas/secnas.ipa",
+          "size": 47947,
+          "sha256": "d727086274694ae7329f7207fc13e5223f1bdba79f3206cd4636fcf9e6308453",
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
