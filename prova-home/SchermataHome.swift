@@ -32,6 +32,14 @@ final class SchermataHome: XCTestCase {
         return nil
     }
 
+    /// Su un iPhone appena acceso Safari mostra dei suggerimenti in un fumetto: si chiudono toccando fuori.
+    func chiudiSuggerimenti() {
+        for _ in 0..<4 {
+            guard safari.otherElements["PopoverDismissRegion"].firstMatch.exists || safari.popovers.firstMatch.exists else { return }
+            safari.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.06)).tap(); sleep(2)
+        }
+    }
+
     func haProgressi(_ app: XCUIApplication, attesa: TimeInterval) -> Bool {
         app.descendants(matching: .staticText).matching(NSPredicate(format: "label CONTAINS 'scene su'")).firstMatch.waitForExistence(timeout: attesa)
     }
@@ -45,9 +53,12 @@ final class SchermataHome: XCTestCase {
         scatta("2-appnas"); installa.tap()
         XCTAssertTrue(safari.staticTexts["Mettila tra le tue app"].firstMatch.waitForExistence(timeout: 30)); sleep(2); scatta("3-guida", safari)
 
+        chiudiSuggerimenti()
         var condividi = trova(safari, ["ShareButton", "Condividi", "Share"])
         if condividi == nil { // barra compatta: Condividi sta dietro ai tre puntini
-            guard let altro = trova(safari, ["MoreMenuButton", "Altro", "More", "PageFormatMenuButton"]) else { return XCTFail("non trovo i tre puntini") }
+            var puntini: XCUIElement?
+            for _ in 0..<6 where puntini == nil { chiudiSuggerimenti(); puntini = trova(safari, ["MoreMenuButton"], attesa: 4) }
+            guard let altro = puntini else { scatta("4-puntini", safari); return XCTFail("non trovo i tre puntini") }
             altro.tap(); sleep(2); scatta("4-puntini", safari); condividi = trova(safari, ["ShareButton", "Condividi", "Share"], [.button, .cell, .menuItem])
         }
         guard let condividi else { return XCTFail("non trovo Condividi") }
