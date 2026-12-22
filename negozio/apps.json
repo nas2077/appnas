@@ -17,13 +17,13 @@
       "webURL": "https://secnas.pages.dev/",
       "versions": [
         {
-          "version": "1.0.2",
-          "buildVersion": "2",
-          "date": "2026-12-22T02:39:37Z",
+          "version": "1.0.5",
+          "buildVersion": "5",
+          "date": "2026-12-22T03:05:51Z",
           "localizedDescription": "I contenuti si aggiornano da soli dentro l'app.",
           "downloadURL": "https://github.com/nas2077/appnas/releases/download/secnas/secnas.ipa",
-          "size": 47947,
-          "sha256": "d727086274694ae7329f7207fc13e5223f1bdba79f3206cd4636fcf9e6308453",
+          "size": 74580,
+          "sha256": "ccf751561078a787e69d1ae2e6b2488e9d03b933c7a4d2ae3a1babfe188f1f36",
           "minOSVersion": "16.0"
         }
       ],
