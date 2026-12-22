@@ -1,0 +1,42 @@
+# Costruisce le app per iPhone, le prova su un finto iPhone e le mette nel negozio.
+name: costruisci
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'guscio/**', 'strumenti/**', '.github/workflows/**']
+  workflow_dispatch: {}
+permissions: { contents: write }
+concurrency: { group: costruisci, cancel-in-progress: false }
+jobs:
+  app:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode più recente
+        run: X=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1); echo "$X"; sudo xcode-select -s "$X"; xcodebuild -version
+      - run: brew install xcodegen
+      - run: python3 strumenti/prepara.py ${{ github.run_number }}
+      - name: Prova sul finto iPhone, con e senza rete
+        run: bash strumenti/prova.sh
+      - name: Tieni foto e registri
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: prova, path: "foto\nregistri", retention-days: 7 }
+      - name: Costruisci senza firma (la firma la mette SideStore)
+        run: |
+          mkdir -p ipa
+          for d in lavoro/*/; do id=$(basename "$d")
+            xcodebuild -project "$d/App.xcodeproj" -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "ios/$id" CODE_SIGNING_ALLOWED=NO build > "registri/$id-iphone.txt" 2>&1 || { tail -40 "registri/$id-iphone.txt"; exit 1; }
+            rm -rf Payload; mkdir Payload; cp -R ios/$id/Build/Products/Release-iphoneos/*.app Payload/; zip -qry "ipa/$id.ipa" Payload; ls -l "ipa/$id.ipa"
+          done
+      - name: Metti nel negozio
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          for f in ipa/*.ipa; do id=$(basename "$f" .ipa); nome=$(python3 -c "import json;print(json.load(open('app/$id/app.json'))['nome'])")
+            gh release view "$id" > /dev/null 2>&1 || gh release create "$id" -t "$nome" -n "Si installa da https://appnas.pages.dev"
+            gh release edit "$id" -t "$nome 1.0.${{ github.run_number }}" -n "Si installa da https://appnas.pages.dev"; gh release upload "$id" "$f" --clobber
+          done
+          python3 strumenti/negozio.py ${{ github.run_number }} "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add negozio/apps.json; git diff --cached --quiet || { git commit -qm "Negozio: build ${{ github.run_number }}"; git pull -q --rebase; git push -q; }
