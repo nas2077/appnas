@@ -46,6 +46,16 @@ final class SchermataHome: XCTestCase {
         app.descendants(matching: .staticText).matching(NSPredicate(format: "label CONTAINS 'scene su'")).firstMatch.waitForExistence(timeout: attesa)
     }
 
+    /// L'app aperta dall'icona: una foto ogni 20 secondi finché non ci sono i progressi, e quanto ci ha messo.
+    func aspettaApp(_ nome: String, _ massimo: TimeInterval) -> Bool {
+        let inizio = Date(); var secondi: Int { Int(Date().timeIntervalSince(inizio)) }
+        while Date().timeIntervalSince(inizio) < massimo {
+            if haProgressi(web, attesa: 20) { print("PAROLE \(nome): progressi dopo \(secondi) s"); return true }
+            scatta("\(nome)-dopo-\(secondi)s", web)
+        }
+        print("PAROLE \(nome): niente dopo \(secondi) s"); return false
+    }
+
     func test1MettiSullaHome() throws {
         XCUIDevice.shared.system.open(URL(string: "https://secnas.pages.dev/#k=abcdefghijklmnopqrstuvwxyz")!)
         _ = safari.wait(for: .runningForeground, timeout: 30)
@@ -88,8 +98,12 @@ final class SchermataHome: XCTestCase {
         print("PAROLE aggiungi = \(ok.label)"); ok.tap()
 
         let icona = molla.icons["SecNas"].firstMatch
-        XCTAssertTrue(icona.waitForExistence(timeout: 20), "l'icona non c'è"); sleep(2); scatta("8-home")
-        icona.tap(); let bene = haProgressi(web, attesa: 40); sleep(2); scatta("9-app", web)
+        XCTAssertTrue(icona.waitForExistence(timeout: 20), "l'icona non c'è"); sleep(8); scatta("8-home")
+        icona.tap(); var bene = aspettaApp("9-app", 150)
+        if !bene { // resta bianca: chiusa e riaperta parte?
+            web.terminate(); molla.activate(); sleep(2); icona.tap(); let dopo = aspettaApp("9-riaperta", 100); print("PAROLE riaperta: \(dopo)"); bene = false
+        }
+        sleep(2); scatta("9-app", web)
         XCTAssertTrue(bene, "aperta dall'icona non trova i progressi")
         XCTAssertFalse(web.buttons["ShareButton"].exists, "si è aperta dentro Safari, non come app")
         sleep(25) // il tempo di salvarsi tutto per quando manca la rete

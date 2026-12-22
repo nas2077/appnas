@@ -38,6 +38,9 @@ jobs:
           printf '127.0.0.1 secnas.pages.dev\n::1 secnas.pages.dev\n' | sudo tee -a /etc/hosts > /dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; sleep 2
           if curl -s -m 5 -o /dev/null https://secnas.pages.dev/; then echo "il sito risponde ancora: la prova non vale"; exit 1; fi
           cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test2SenzaRete 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}
+      - name: Registro dell'app web
+        if: failure()
+        run: xcrun simctl spawn "$UDID" log show --last 12m --style compact --info --predicate 'process == "Web" OR process CONTAINS "WebKit" OR process CONTAINS "webapp"' 2>/dev/null | tail -c 60000000 | gzip > /tmp/schermata/registro.txt.gz; ls -la /tmp/schermata/registro.txt.gz
       - name: Tieni le foto
         if: always()
         uses: actions/upload-artifact@v4
