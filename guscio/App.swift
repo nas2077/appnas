@@ -88,7 +88,12 @@ extension Stato: WKNavigationDelegate {
     }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.reload() }
     #if DEBUG
-    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { Prova.parti(w) }
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        if !Prova.fatta, let l = ProcessInfo.processInfo.environment["PROVA_LINK"], let u = URL(string: l) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.apri(link: u) }
+        }
+        Prova.parti(w)
+    }
     #endif
 }
 

@@ -21,7 +21,16 @@ for d in lavoro/*/; do
   xcrun simctl install "$UDID" "$(ls -d sim/$id/Build/Products/Debug-iphonesimulator/*.app)"
   [ -f "app/$id/prova.js" ] || { echo "$id: nessuna prova"; continue; }
   esito "$id" rete
-  if grep -q "'link'" "app/$id/prova.js"; then ( sleep 12; xcrun simctl openurl "$UDID" "$id://apri?k=abcdefghijklmnopqrstuvwxyz" ) & esito "$id" link; fi
+  if grep -q "'link'" "app/$id/prova.js"; then
+    link="$id://apri?k=abcdefghijklmnopqrstuvwxyz"
+    # sul finto iPhone nessuno può toccare «Apri» nella conferma di iOS: si approva prima
+    xcrun simctl spawn "$UDID" defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->$id" "it.nas.$id" || true
+    ( sleep 12; xcrun simctl openurl "$UDID" "$link" || true ) &
+    if ! esito "$id" link; then
+      echo "$id: iOS ha chiesto conferma lo stesso, provo il link da dentro l'app"
+      export SIMCTL_CHILD_PROVA_LINK="$link"; esito "$id" link; unset SIMCTL_CHILD_PROVA_LINK
+    fi
+  fi
   sudo cp /etc/hosts /tmp/hosts; printf '127.0.0.1 %s\n::1 %s\n' "$ospite" "$ospite" | sudo tee -a /etc/hosts > /dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; sleep 2
   if curl -s -m 5 -o /dev/null "https://$ospite/"; then echo "il sito risponde ancora: la prova senza rete non vale"; exit 1; fi
   r=0; esito "$id" senza || r=1
