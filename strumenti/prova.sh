@@ -21,6 +21,7 @@ for d in lavoro/*/; do
   xcrun simctl install "$UDID" "$(ls -d sim/$id/Build/Products/Debug-iphonesimulator/*.app)"
   [ -f "app/$id/prova.js" ] || { echo "$id: nessuna prova"; continue; }
   esito "$id" rete
+  if grep -q "'link'" "app/$id/prova.js"; then ( sleep 12; xcrun simctl openurl "$UDID" "$id://apri?k=abcdefghijklmnopqrstuvwxyz" ) & esito "$id" link; fi
   sudo cp /etc/hosts /tmp/hosts; printf '127.0.0.1 %s\n::1 %s\n' "$ospite" "$ospite" | sudo tee -a /etc/hosts > /dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; sleep 2
   if curl -s -m 5 -o /dev/null "https://$ospite/"; then echo "il sito risponde ancora: la prova senza rete non vale"; exit 1; fi
   r=0; esito "$id" senza || r=1
