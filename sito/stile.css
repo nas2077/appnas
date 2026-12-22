@@ -16,7 +16,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .app p { margin: 0; color: var(--blu-2); line-height: 1.4; }
 .app .azioni { grid-column: 1 / -1; display: flex; gap: 10px; margin-top: 8px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 22px; border-radius: 26px; font-weight: 700; text-decoration: none; background: var(--blu); color: #fff; border: 2px solid var(--blu); }
-.azioni .btn { flex: 1; }
+.azioni .btn { flex: 1; padding-inline: 12px; white-space: nowrap; }
 .btn.chiaro { background: transparent; color: var(--blu); }
 .btn:active { transform: translateY(1px); }
 .btn:focus-visible, a:focus-visible { outline: 3px solid var(--cielo); outline-offset: 3px; }

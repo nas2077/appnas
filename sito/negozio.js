@@ -4,7 +4,7 @@ if (!iphone) document.getElementById('intro').textContent = "Apri questa pagina 
 const el = (t, p = {}, ...f) => { const e = Object.assign(document.createElement(t), p); e.append(...f); return e; };
 fetch('https://raw.githubusercontent.com/nas2077/appnas/main/negozio/apps.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(n => {
   lista.replaceChildren(...n.apps.map(a => {
-    const apri = el('a', { className: 'btn chiaro', href: a.webURL, textContent: 'Apri nel browser' });
+    const apri = el('a', { className: 'btn chiaro', href: a.webURL, textContent: 'Nel browser' });
     const installa = el('a', { className: 'btn', href: 'sidestore://install?url=' + encodeURIComponent(a.versions[0].downloadURL), textContent: 'Installa' });
     return el('li', {}, el('img', { src: a.iconURL, alt: '', width: 84, height: 84 }), el('h2', { textContent: a.name }), el('p', { textContent: a.subtitle }), el('div', { className: 'azioni' }, ...(iphone ? [installa, apri] : [apri])));
   }));
