@@ -53,23 +53,25 @@ final class SchermataHome: XCTestCase {
         guard let condividi else { return XCTFail("non trovo Condividi") }
         print("PAROLE condividi = \(condividi.label)"); condividi.tap(); sleep(3); scatta("5-condividi", safari)
 
-        // iOS 26: la voce sta dietro a «Mostra altro». Anche la riga delle app ha un «Altro»: quello giusto è il più in basso.
+        // iOS 26: la voce sta dietro all'ultimo tasto della riga delle azioni (actionGroupCell), non all'«Altro» della riga delle app.
         let nomi = ["Aggiungi alla schermata Home", "Aggiungi a schermata Home", "Aggiungi a Home", "Add to Home Screen"]
-        var voce = trova(safari, nomi, [.cell, .button], attesa: 2)
-        if voce == nil {
-            let p = NSPredicate(format: "label CONTAINS[c] 'altro' OR label CONTAINS[c] 'more'")
-            let altri = (safari.buttons.matching(p).allElementsBoundByIndex + safari.cells.matching(p).allElementsBoundByIndex).filter { $0.exists && $0.isHittable }
-            guard let altro = altri.max(by: { $0.frame.minY < $1.frame.minY }) else { return XCTFail("non trovo «Mostra altro»") }
-            print("PAROLE mostra altro = \(altro.label)"); altro.tap(); sleep(2); scatta("5b-altro", safari)
-        }
-        for _ in 0..<7 where voce == nil {
-            voce = trova(safari, nomi, [.cell, .button], attesa: 1.5)
-            if voce == nil { safari.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.85)).press(forDuration: 0.05, thenDragTo: safari.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.45))); sleep(1) }
+        let p = NSPredicate(format: "identifier == 'actionGroupCell' AND (label CONTAINS[c] 'altr' OR label CONTAINS[c] 'more')")
+        var voce: XCUIElement?, aperto = false; let inizio = Date()
+        while voce == nil && Date().timeIntervalSince(inizio) < 90 {
+            voce = trova(safari, nomi, [.cell, .button], attesa: 1); if voce != nil { break }
+            if !aperto { // il foglio può metterci diversi secondi a riempirsi
+                if let altro = safari.cells.matching(p).allElementsBoundByIndex.last, altro.exists, altro.isHittable {
+                    scatta("5a-pieno", safari); print("PAROLE mostra altro = \(altro.label)"); altro.tap(); aperto = true; sleep(3); scatta("5b-altro", safari)
+                }
+            } else {
+                safari.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.85)).press(forDuration: 0.05, thenDragTo: safari.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.45))); sleep(1)
+            }
         }
         scatta("6-voce", safari)
         guard let voce else { return XCTFail("non trovo «Aggiungi alla schermata Home»") }
-        print("PAROLE voce = \(voce.label)"); voce.tap(); sleep(3); scatta("7-aggiungi", safari)
-        guard let ok = trova(safari, ["Aggiungi", "Add"]) else { return XCTFail("non trovo Aggiungi") }
+        print("PAROLE voce = \(voce.label)"); voce.tap(); sleep(4)
+        guard let ok = trova(safari, ["Aggiungi", "Add"], attesa: 40) else { scatta("7-aggiungi", safari); return XCTFail("non trovo Aggiungi") }
+        scatta("7-aggiungi", safari)
         print("PAROLE aggiungi = \(ok.label)"); ok.tap()
 
         let icona = molla.icons["SecNas"].firstMatch
