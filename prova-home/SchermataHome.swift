@@ -223,4 +223,32 @@ final class SchermataHome: XCTestCase {
         scatta("17-scena", web)
         XCTAssertTrue(male.isEmpty, "sembra ancora un sito: " + male.joined(separator: "; "))
     }
+
+    /// Si scrive con la tastiera: la casella resta in vista, la pagina non si ingrandisce, e quando la tastiera se ne va le barre tornano al loro posto.
+    /// Il salvataggio di prova ha 60 scene già scadute che il gioco fa scrivere a memoria (qui se ne consuma una a corsa).
+    func test4Tastiera() throws {
+        var male: [String] = []
+        func esito(_ cosa: String, _ bene: Bool) { print("PAROLE tastiera, \(cosa): \(bene ? "bene" : "MALE")"); if !bene { male.append(cosa) } }
+        func tasto(_ nome: String) throws -> XCUIElement { if let t = trova(web, [nome], [.link]) ?? trova(web, [nome]) { return t }; scatta("18-manca-\(nome)", web); throw Manca(cosa: nome) }
+        func stessoPosto(_ a: CGRect, _ b: CGRect) -> Bool { abs(a.minY - b.minY) < 2 && abs(a.minX - b.minX) < 2 && abs(a.width - b.width) < 2 }
+        let tastiera = web.keyboards.firstMatch, casella = web.textFields.firstMatch
+        func sopra() -> Bool { tastiera.exists && casella.frame.minY > 50 && casella.frame.maxY <= tastiera.frame.minY && casella.frame.minX >= 0 }
+
+        web.terminate(); molla.activate(); sleep(1); XCTAssertTrue(apriIcona("SecNas", "scene su", "18-app"), "non si apre dall'icona")
+        try tasto("Salva").tap(); XCTAssertTrue(casella.waitForExistence(timeout: 20), "manca la casella del codice"); sleep(1)
+        let barra = try tasto("Gioca").frame; scatta("18-salva"); casella.tap(); sleep(2); scatta("18-tastiera", web)
+        esito("nel codice la casella resta in vista", sopra()); casella.typeText("tastieradellaprovadelfinto"); sleep(1); scatta("18-scritto")
+        if let collega = trova(web, ["Collega"], attesa: 3) { collega.tap() } else { print("PAROLE tastiera, il tasto Collega sta sotto la tastiera"); casella.typeText("\n") }
+        sleep(8); scatta("18-collegato", web)
+        if tastiera.exists { print("PAROLE tastiera, resta aperta dopo Collega"); trova(web, ["Fine", "Done"], [.button], attesa: 3)?.tap(); sleep(2); scatta("18-chiusa", web) }
+        esito("chiusa la tastiera la barra in basso torna al suo posto", stessoPosto(barra, try tasto("Gioca").frame))
+
+        try tasto("Gioca").tap(); sleep(2); guard let via = trova(web, ["Gioca"], [.button]) else { throw Manca(cosa: "il tasto Gioca") }; via.tap()
+        XCTAssertTrue(casella.waitForExistence(timeout: 20), "la risposta da scrivere non arriva"); sleep(1); scatta("19-domanda", web)
+        let esci = try tasto("Esci").frame; casella.tap(); sleep(2); scatta("19-tastiera", web); esito("nel gioco la casella resta in vista", sopra())
+        casella.typeText("risk"); sleep(1); scatta("19-scritto"); casella.typeText("\n"); sleep(3); scatta("19-risposta", web)
+        esito("la risposta scritta arriva", !casella.exists); esito("la tastiera se ne va da sola", !tastiera.exists)
+        esito("la barra in alto torna al suo posto", stessoPosto(esci, try tasto("Esci").frame))
+        XCTAssertTrue(male.isEmpty, "con la tastiera qualcosa non va: " + male.joined(separator: "; "))
+    }
 }
