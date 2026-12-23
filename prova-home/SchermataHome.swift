@@ -10,6 +10,7 @@ final class SchermataHome: XCTestCase {
     let molla = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let web = XCUIApplication(bundleIdentifier: "com.apple.webapp")
     let foto = "/tmp/schermata"
+    let finale = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 ? "a" : "o" // ogni iPhone finto ha i suoi salvataggi: quello che sbaglia uno cambierebbe le domande dell'altro
     let sito = ProcessInfo.processInfo.environment["SITO"] ?? "secnas.pages.dev" // un altro indirizzo per provare una versione non ancora pubblicata
 
     override func setUp() {
@@ -369,7 +370,7 @@ final class SchermataHome: XCTestCase {
         esito("si apre toccando il codice", esceTastiera("18-tastiera")); print("PAROLE tastiera, casella del codice \(casella.frame), schermo \(alto)")
         esito("nel codice la casella resta in vista", casella.frame.minY > 60 && casella.frame.maxY < alto * 0.58)
         esito("nel codice la barra in basso non galleggia", dove("Gioca", .link).isNull)
-        casella.typeText("tastieradellaprovadelfinto\n"); sleep(8); scatta("18-collegato", web)
+        casella.typeText("tastieradellaprovadelfint\(finale)\n"); sleep(8); scatta("18-collegato", web)
         esito("dopo il codice la barra in basso torna al suo posto", !tastiera("18-collegato") && fermo(barra, dove("Gioca", .link)))
 
         tocca(dove("Gioca", .link)); sleep(2); tocca(dove("Gioca", .button)); sleep(6); finoAllaCasella()
@@ -389,7 +390,7 @@ final class SchermataHome: XCTestCase {
     /// La lista lunga con la ricerca: si tocca una risposta mentre la tastiera è ancora aperta, e il tocco non deve andare perso.
     func test5Cerca() throws {
         let codice = apriSalva("20-app"), alto = web.frame.height
-        tocca(codice.frame); sleep(3); codice.typeText("listadellaprovadelfintoxyz\n"); sleep(8); scatta("20-collegato", web)
+        tocca(codice.frame); sleep(3); codice.typeText("listadellaprovadelfint\(finale)xyz\n"); sleep(8); scatta("20-collegato", web)
         tocca(dove("Gioca", .link)); sleep(2); tocca(dove("Gioca", .button)); sleep(6); finoAllaCasella(); scatta("20-domanda", web)
         let casella = web.searchFields.firstMatch.exists ? web.searchFields.firstMatch : web.textFields.firstMatch
         XCTAssertTrue(casella.exists, "la lista con la ricerca non arriva")
