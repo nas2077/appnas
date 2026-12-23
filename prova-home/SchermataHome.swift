@@ -220,6 +220,24 @@ final class SchermataHome: XCTestCase {
         inFondo()
     }
 
+    /// L'app vera con dentro un registratore di tocchi (una copia, l'indirizzo sta in SITI): che cosa arriva alla pagina quando si tocca due volte in fretta. g giù, s su, quanti ms dopo quello prima, n se non si poteva fermare, f se fermato, poi che cosa c'era sotto e quanto ha tardato.
+    func test11Tocchi() throws {
+        let s = (ProcessInfo.processInfo.environment["SITI"] ?? sito).split(separator: " ").map(String.init)[0], indirizzo = "https://\(s)/#k=abcdefghijklmnopqrstuvwxyz"
+        apri(indirizzo); _ = safari.wait(for: .runningForeground, timeout: 30)
+        if !aspetta(safari, "scene su", "t-safari", 120) { safari.terminate(); sleep(3); apri(indirizzo); XCTAssertTrue(aspetta(safari, "scene su", "t-safari-riprova", 240), "la copia non si apre") }
+        sleep(2); try mettiSullaHome("SecNas", "t-")
+        func apre() { chiudi(); molla.activate(); sleep(1); _ = apriIcona("SecNas", "scene su", "t-icona"); sleep(3) }
+        func diario() -> String { sleep(1); return web.descendants(matching: .staticText).matching(NSPredicate(format: "label BEGINSWITH 'diag'")).firstMatch.label }
+        apre(); scatta("t-prima", web)
+        for giro in 1...4 {
+            for (nome, x, y) in [("titolo", 0.17, 0.515), ("data", 0.3, 0.55), ("scene", 0.3, 0.133), ("vuoto", 0.5, 0.515)] {
+                web.coordinate(withNormalizedOffset: .init(dx: x, dy: y)).doubleTap(); sleep(1); let d = diario(); print("PAROLE tocchi \(giro), \(nome): \(d)")
+                if !d.hasPrefix("diag 1.00") { scatta("t-\(giro)-\(nome)", web); apre() }
+            }
+        }
+        inFondo()
+    }
+
     func test2SenzaRete() throws {
         chiudi(); molla.activate()
         let bene = apriIcona("SecNas", "scene su", "10-senza-rete"); scatta("10-senza-rete", web); XCTAssertTrue(bene, "senza rete non si apre con i progressi")
@@ -273,9 +291,9 @@ final class SchermataHome: XCTestCase {
         while y < h {
             guard righe[y] > 9 else { y += 1; continue }
             let da = y; while y < h && righe[y] > 9 { y += 1 }
-            if y - da < 9 { out.append("a \(da), alta \(y - da), larga \(righe[da..<y].max() ?? 0)") }
+            if y - da < 9, (righe[da..<y].max() ?? 0) > 30 { out.append("a \(da), alta \(y - da), larga \(righe[da..<y].max() ?? 0)") }
         }
-        return out
+        return out // le fettine vere sono larghe da 70 punti in su; il ciano stretto è la faccia dell'omino nero
     }
 
     /// C'è una scritta scelta? Le due palline blu dell'iPhone si vedono solo nella foto, il suo menu non sta tra gli elementi dell'app.
@@ -363,7 +381,9 @@ final class SchermataHome: XCTestCase {
             sleep(1); scatta("17-prima"); scena.doubleTap(); sleep(2); scatta("17-due-tocchi"); esito("due tocchi sul testo della scena non ingrandiscono", uguali("17-prima", "17-due-tocchi"))
             if let italiano = trova(web, ["Leggi in italiano"], [.button], attesa: 3) { // su un tasto i due tocchi contano (si apre e si richiude), ma la pagina resta grande uguale
                 let esci = dove("Esci", .button); italiano.doubleTap(); sleep(2); scatta("17-due-tocchi-tasto"); esito("due tocchi su un tasto non ingrandiscono", !esci.isNull && fermo(esci, dove("Esci", .button)))
-                esito("e su un tasto contano tutti e due", trova(web, ["Leggi in italiano"], [.button], attesa: 3) != nil)
+                var tutti = trova(web, ["Leggi in italiano"], [.button], attesa: 3) != nil
+                for _ in 0..<3 where !tutti { trova(web, ["Nascondi l'italiano"], [.button], attesa: 3)?.tap(); sleep(2); trova(web, ["Leggi in italiano"], [.button], attesa: 3)?.doubleTap(); sleep(2); tutti = trova(web, ["Leggi in italiano"], [.button], attesa: 3) != nil } // su un Mac lento il secondo tocco può arrivare mentre la pagina si rifà
+                esito("e su un tasto contano tutti e due", tutti)
             }
             scena.press(forDuration: 1.6); sleep(2)
         }

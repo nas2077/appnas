@@ -1,11 +1,11 @@
-# Prove su una pagina finta, sul Mac stesso (prova-home/barra.py), solo a mano: come viene l'orologio in alto quando l'app è chiara (test7Barra), cosa resta sullo schermo quando una carta storta se ne va (test8Resti, e test9Risposta con l'app vera), cosa ferma l'ingrandimento (test10Zoom).
+# Prove su una pagina finta, sul Mac stesso (prova-home/barra.py), solo a mano: come viene l'orologio in alto quando l'app è chiara (test7Barra), cosa resta sullo schermo quando una carta storta se ne va (test8Resti, e test9Risposta con l'app vera), cosa ferma l'ingrandimento (test10Zoom) e che tocchi arrivano all'app vera (test11Tocchi).
 name: orologio in alto
 on:
   workflow_dispatch:
     inputs:
       macchina: { description: 'Su quale Mac di GitHub', default: macos-26 }
-      prova: { description: 'test7Barra, test8Resti, test9Risposta, test10Zoom (anche più di una)', default: test7Barra }
-      siti: { description: 'per test9Risposta: gli indirizzi da confrontare', default: '' }
+      prova: { description: 'test7Barra, test8Resti, test9Risposta, test10Zoom, test11Tocchi (anche più di una)', default: test7Barra }
+      siti: { description: 'per test9Risposta gli indirizzi da confrontare, per test11Tocchi la copia che registra i tocchi', default: '' }
 permissions: { contents: read }
 jobs:
   prova:
