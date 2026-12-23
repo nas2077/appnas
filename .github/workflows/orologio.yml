@@ -1,0 +1,39 @@
+# Come viene l'orologio in alto quando l'app è chiara: pagina finta sul Mac stesso (prova-home/barra.py), solo a mano.
+name: orologio in alto
+on:
+  workflow_dispatch:
+    inputs:
+      macchina: { description: 'Su quale Mac di GitHub', default: macos-26 }
+permissions: { contents: read }
+jobs:
+  prova:
+    runs-on: ${{ inputs.macchina || 'macos-26' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Finto iPhone in italiano
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version; xcrun simctl list runtimes | grep iOS
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,re,sys; d=json.load(sys.stdin)["devices"]; l=[(int(m[1]),int(m[2]),x["name"]=="iPhone 17",x["name"],x["udid"]) for k in d for m in [re.search(r"iOS-(\d+)-(\d+)$",k)] if m for x in d[k] if x["name"].startswith("iPhone")]; t=max(l); print(t[4]); print("scelto iOS-%d-%d %s"%(t[0],t[1],t[3]), file=sys.stderr)')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+      - name: Prendi XcodeGen
+        run: |
+          curl -fsSL --retry 4 -o xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xg.zip' | shasum -a 256 -c && unzip -q xg.zip && echo "$PWD/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Prepara la prova
+        run: |
+          cd prova-home && xcodegen generate -q
+          xcodebuild build-for-testing -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd > costruzione.txt 2>&1 || { grep -E "error:" costruzione.txt; tail -20 costruzione.txt; exit 1; }
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array it-IT; xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string it_IT
+          xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true # niente presentazione della tastiera la prima volta
+          xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
+      - name: Pagina finta e foto
+        run: |
+          mkdir -p /tmp/schermata; python3 prova-home/barra.py > /tmp/barra.txt 2>&1 &
+          sleep 2; curl -fsS http://localhost:8080/ | head -c 200; bash prova-home/prova.sh test7Barra
+      - name: Tieni le foto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: schermata, path: /tmp/schermata, retention-days: 7 }

@@ -152,7 +152,20 @@ final class SchermataHome: XCTestCase {
         XCTAssertFalse(web.buttons["ShareButton"].exists, "si è aperta dentro Safari, non come app")
         guard let salva = trova(web, ["Salva"], [.link, .button]) else { throw Manca(cosa: "Salva") }
         salva.tap() // l'app lo dice da sola quando ha messo via tutto per quando manca la rete
+        if !web.staticTexts["Il codice di questo dispositivo"].firstMatch.waitForExistence(timeout: 20) { salva.tap(); print("PAROLE salva: c'è voluto un secondo tocco") } // su un Mac lento il primo a volte va perso
         XCTAssertTrue(aspetta(web, "Pronta anche senza rete", "9b-salva", 120), "non mette via tutto per quando manca la rete"); scatta("9b-salva", web); inFondo()
+    }
+
+    /// L'orologio in alto quando l'app diventa chiara (la pagina finta è barra.py): con un'icona messa quando era scura, e con una messa dopo. Dice tutto nelle foto.
+    func test7Barra() throws {
+        func veste(_ n: Int) { let s = DispatchSemaphore(value: 0); URLSession.shared.dataTask(with: URL(string: "http://localhost:8080/v/\(n)")!) { _, _, _ in s.signal() }.resume(); _ = s.wait(timeout: .now() + 20) }
+        func guarda(_ icona: String, _ n: Int, _ nome: String) { chiudi(); molla.activate(); sleep(1); veste(n); _ = apriIcona(icona, "scene su \(n)", nome); sleep(2); scatta(nome, web) }
+        for (n, dopo) in [(0, [0, 1, 2, 3]), (2, [2, 1])] {
+            XCUIDevice.shared.appearance = .dark; veste(n); apri("http://localhost:8080/?\(n)"); _ = safari.wait(for: .runningForeground, timeout: 30)
+            XCTAssertTrue(aspetta(safari, "scene su \(n)", "b\(n)-safari", 120), "la pagina finta non si apre"); try mettiSullaHome("Barra\(n)", "b\(n)-")
+            for d in dopo { for (m, s) in [(XCUIDevice.Appearance.dark, "scuro"), (.light, "chiaro")] { XCUIDevice.shared.appearance = m; sleep(1); guarda("Barra\(n)", d, "icona\(n)-vestito\(d)-\(s)") } }
+        }
+        inFondo()
     }
 
     func test2SenzaRete() throws {
