@@ -301,6 +301,10 @@ final class SchermataHome: XCTestCase {
         if !scena.waitForExistence(timeout: 25), let riprova = trova(web, ["Riprova"], [.button], attesa: 5) { print("PAROLE dito, la scena non arrivava: riprovo"); sleep(100); riprova.tap() }
         if scena.waitForExistence(timeout: 25) {
             sleep(1); scatta("17-prima"); scena.doubleTap(); sleep(2); scatta("17-due-tocchi"); esito("due tocchi sul testo della scena non ingrandiscono", uguali("17-prima", "17-due-tocchi"))
+            if let italiano = trova(web, ["Leggi in italiano"], [.button], attesa: 3) { // su un tasto i due tocchi contano (si apre e si richiude), ma la pagina resta grande uguale
+                let esci = dove("Esci", .button); italiano.doubleTap(); sleep(2); scatta("17-due-tocchi-tasto"); esito("due tocchi su un tasto non ingrandiscono", !esci.isNull && fermo(esci, dove("Esci", .button)))
+                esito("e su un tasto contano tutti e due", trova(web, ["Leggi in italiano"], [.button], attesa: 3) != nil)
+            }
             scena.press(forDuration: 1.6); sleep(2)
         }
         scatta("17-scena", web); esito("il testo della scena si può scegliere, copiare e tradurre", scelta("17-scena"))
