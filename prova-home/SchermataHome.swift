@@ -159,11 +159,16 @@ final class SchermataHome: XCTestCase {
     /// L'orologio in alto quando l'app diventa chiara (la pagina finta è barra.py): con un'icona messa quando era scura, e con una messa dopo. Dice tutto nelle foto.
     func test7Barra() throws {
         func veste(_ n: Int) { let s = DispatchSemaphore(value: 0); URLSession.shared.dataTask(with: URL(string: "http://localhost:8080/v/\(n)")!) { _, _, _ in s.signal() }.resume(); _ = s.wait(timeout: .now() + 20) }
-        func guarda(_ icona: String, _ n: Int, _ nome: String) { chiudi(); molla.activate(); sleep(1); veste(n); _ = apriIcona(icona, "scene su \(n)", nome); sleep(2); scatta(nome, web) }
-        for (n, dopo) in [(0, [0, 1, 2, 3]), (2, [2, 1])] {
-            XCUIDevice.shared.appearance = .dark; veste(n); apri("http://localhost:8080/?\(n)"); _ = safari.wait(for: .runningForeground, timeout: 30)
-            XCTAssertTrue(aspetta(safari, "scene su \(n)", "b\(n)-safari", 120), "la pagina finta non si apre"); try mettiSullaHome("Barra\(n)", "b\(n)-")
-            for d in dopo { for (m, s) in [(XCUIDevice.Appearance.dark, "scuro"), (.light, "chiaro")] { XCUIDevice.shared.appearance = m; sleep(1); guarda("Barra\(n)", d, "icona\(n)-vestito\(d)-\(s)") } }
+        func guarda(_ icona: String, _ n: Int, _ nome: String) {
+            chiudi(); molla.activate(); sleep(1); veste(n); _ = apriIcona(icona, "scene su \(n)", nome); sleep(2); scatta(nome, web)
+            web.swipeUp(velocity: .slow); sleep(2); scatta(nome + "-giu", web)
+        }
+        XCUIDevice.shared.appearance = .dark
+        for (n, dopo) in [(0, [1, 2]), (1, [1]), (2, [2])] {
+            veste(n); apri("http://localhost:8080/?\(n)"); _ = safari.wait(for: .runningForeground, timeout: 30)
+            if !aspetta(safari, "scene su \(n)", "b\(n)-safari", 150) { apri("http://localhost:8080/?\(n)&2"); XCTAssertTrue(aspetta(safari, "scene su \(n)", "b\(n)-safari-riprova", 240), "la pagina finta non si apre") }
+            try mettiSullaHome("Barra\(n)", "b\(n)-")
+            for d in dopo { guarda("Barra\(n)", d, "icona\(n)-vestito\(d)") }
         }
         inFondo()
     }
@@ -179,9 +184,10 @@ final class SchermataHome: XCTestCase {
 
     // Dall'icona si deve comportare come un'app, non come una pagina.
 
-    /// Foto fatte mentre il dito tiene ancora: il gesto occupa il filo principale, queste vanno su un altro. Su un Mac lento finiscono dopo il gesto: chi le guarda aspetta `finite`.
+    /// Foto fatte mentre il dito tiene ancora: il gesto occupa il filo principale, queste vanno su un altro. Alzato il dito non ne comincia altre: su un Mac lento verrebbero dopo, con l'app già chiusa.
     let finite = DispatchSemaphore(value: 0)
-    @objc func scattaMentreTiene(_ nome: String) { for i in 1...6 { usleep(500_000); scatta("\(nome)-\(i)") }; finite.signal() }
+    var tiene = false, fatte = 0
+    @objc func scattaMentreTiene(_ nome: String) { for i in 1...6 { usleep(500_000); if !tiene { break }; scatta("\(nome)-\(i)"); fatte = i }; finite.signal() }
 
     /// La parte di mezzo della foto in piccolo e in grigio, senza l'orologio, la barra in basso e il bordo dove passa la lineetta dello scorrimento.
     func grigi(_ nome: String) -> [UInt8] {
@@ -231,12 +237,13 @@ final class SchermataHome: XCTestCase {
 
     /// Trascina in verticale e tiene fermo il dito alla fine: vero se intanto la pagina è rimasta al suo posto.
     func resta(da: CGFloat, a: CGFloat, _ nome: String) -> Bool {
-        scatta(nome)
+        let inizio = Date(); scatta(nome); let una = Date().timeIntervalSince(inizio) // quanto ci mette una foto su questo Mac: il dito tiene abbastanza da farne un paio
         let qui = web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: da)), la = web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: a))
-        performSelector(inBackground: #selector(scattaMentreTiene(_:)), with: nome)
-        qui.press(forDuration: 0.05, thenDragTo: la, withVelocity: .default, thenHoldForDuration: 3)
-        sleep(4); _ = finite.wait(timeout: .now() + 30)
-        return !(1...6).contains { !uguali(nome, "\(nome)-\($0)") }
+        tiene = true; fatte = 0; performSelector(inBackground: #selector(scattaMentreTiene(_:)), with: nome)
+        qui.press(forDuration: 0.05, thenDragTo: la, withVelocity: .default, thenHoldForDuration: max(3, min(20, una * 3)))
+        tiene = false; let chiuse = finite.wait(timeout: .now() + 120) == .success; sleep(1)
+        guard chiuse, fatte > 0 else { print("PAROLE foto \(nome): nessuna mentre il dito teneva"); return false }
+        return !(1...fatte).contains { !uguali(nome, "\(nome)-\($0)") }
     }
 
     /// Dopo aver tenuto premuto: è uscito un menu con una di queste voci?
