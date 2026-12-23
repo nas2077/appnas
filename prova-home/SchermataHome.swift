@@ -182,9 +182,9 @@ final class SchermataHome: XCTestCase {
     func test8Resti() throws {
         apri("http://localhost:8080/resti"); _ = safari.wait(for: .runningForeground, timeout: 30)
         if !aspetta(safari, "pronte", "r-prima", 150) { apri("http://localhost:8080/resti?2"); XCTAssertTrue(aspetta(safari, "pronte", "r-prima-riprova", 240), "la pagina finta non si apre") }
-        chiudiSuggerimenti(); sleep(2); scatta("r-prima", safari)
-        guard let via = trova(safari, ["Togli le carte"], [.button], attesa: 20) else { throw Manca(cosa: "il tasto") }
-        via.tap(); XCTAssertTrue(aspetta(safari, "carte tolte", "r-dopo", 30)); sleep(2); scatta("r-dopo", safari); print("PAROLE resti nella foto: \(resti("r-dopo"))")
+        sleep(2); chiudiSuggerimenti(); scatta("r-prima", safari); var tolte = false
+        for _ in 0..<4 where !tolte { chiudiSuggerimenti(); trova(safari, ["Togli le carte"], [.button], attesa: 20)?.tap(); tolte = aspetta(safari, "carte tolte", "r-dopo", 15) } // un suggerimento di Safari può coprire il tasto
+        XCTAssertTrue(tolte, "le carte non se ne vanno"); sleep(2); scatta("r-dopo", safari); print("PAROLE resti nella foto: \(resti("r-dopo"))")
         inFondo()
     }
 
@@ -196,8 +196,26 @@ final class SchermataHome: XCTestCase {
             for _ in 0..<12 where !safari.switches.firstMatch.exists { trova(safari, ["Entra nel capitolo", "Inizia a giocare"], [.button], attesa: 12)?.tap(); sleep(3) }
             guard safari.switches.firstMatch.waitForExistence(timeout: 20) else { scatta("s\(i)-niente", safari); print("PAROLE \(s): la prima scena non arriva"); continue }
             for _ in 0..<3 where safari.switches.firstMatch.frame.midY > safari.frame.height * 0.75 { safari.swipeUp(velocity: .slow); sleep(2) }
-            safari.switches.firstMatch.tap(); sleep(1); scatta("s\(i)-scelta", safari); trova(safari, ["Rispondi"])?.tap(); sleep(3); scatta("s\(i)-dopo", safari); let subito = resti("s\(i)-dopo")
+            for _ in 0..<4 where safari.switches.firstMatch.value as? String != "1" { chiudiSuggerimenti(); safari.switches.firstMatch.tap(); sleep(2) } // un suggerimento di Safari può coprire la risposta
+            scatta("s\(i)-scelta", safari); trova(safari, ["Rispondi"])?.tap(); sleep(3); scatta("s\(i)-dopo", safari); let subito = resti("s\(i)-dopo")
             safari.swipeDown(velocity: .slow); sleep(2); scatta("s\(i)-su", safari); print("PAROLE \(s): resti subito \(subito), scorrendo in su \(resti("s\(i)-su"))")
+        }
+        inFondo()
+    }
+
+    /// Dall'icona: che cosa ferma davvero i due tocchi in fretta e le due dita (barra.py, /zoom?v=N). Ogni prova si ripete, perché su un Mac lento qualcuna scappa.
+    func test10Zoom() throws {
+        for n in 0..<5 {
+            apri("http://localhost:8080/zoom?v=\(n)"); _ = safari.wait(for: .runningForeground, timeout: 30)
+            if !aspetta(safari, "scala", "z\(n)-safari", 120) { apri("http://localhost:8080/zoom?v=\(n)&2"); XCTAssertTrue(aspetta(safari, "scala", "z\(n)-safari-riprova", 240), "la pagina finta non si apre") }
+            try mettiSullaHome("Zoom\(n)", "z\(n)-")
+            func apre() { chiudi(); molla.activate(); sleep(1); _ = apriIcona("Zoom\(n)", "scala", "z\(n)-icona"); sleep(2) }
+            func scala() -> String { sleep(1); return web.descendants(matching: .staticText).matching(NSPredicate(format: "label BEGINSWITH 'scala'")).firstMatch.label }
+            apre()
+            for (nome, dove) in [("titolo", CGVector(dx: 0.2, dy: 0.165)), ("testo", CGVector(dx: 0.4, dy: 0.235)), ("titolo", CGVector(dx: 0.2, dy: 0.165)), ("testo", CGVector(dx: 0.4, dy: 0.235)), ("vuoto", CGVector(dx: 0.6, dy: 0.7))] {
+                web.coordinate(withNormalizedOffset: dove).doubleTap(); sleep(1); let s = scala(); print("PAROLE zoom \(n), due tocchi, \(nome): \(s)"); if !s.hasPrefix("scala 1.00") { scatta("z\(n)-\(nome)", web); apre() }
+            }
+            web.pinch(withScale: 2.5, velocity: 2); sleep(1); print("PAROLE zoom \(n), due dita: \(scala())"); chiudi()
         }
         inFondo()
     }
