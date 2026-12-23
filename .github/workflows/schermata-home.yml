@@ -37,23 +37,23 @@ jobs:
       - name: Confronto con un sito qualsiasi
         if: env.SITO == 'secnas.pages.dev'
         continue-on-error: true
-        run: cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test0Confronto 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}
+        run: bash prova-home/prova.sh test0Confronto
       - name: Metti sulla schermata Home e apri dall'icona
-        run: cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test1MettiSullaHome 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}
+        run: bash prova-home/prova.sh test1MettiSullaHome
       - name: Risponde al dito come un'app
         run: |
           xcrun simctl io "$UDID" recordVideo --force /tmp/schermata/dito.mp4 > /dev/null 2>&1 & V=$!
-          E=0; (cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test3ComeUnApp 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}) || E=$?
+          E=0; bash prova-home/prova.sh test3ComeUnApp || E=$?
           kill -INT $V; wait $V || true; exit $E
       - name: Scrive con la tastiera e salva su un file
         if: ${{ !cancelled() }}
-        run: cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test4Tastiera -only-testing:SchermataHome/SchermataHome/test5Cerca -only-testing:SchermataHome/SchermataHome/test6Scarica 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}
+        run: bash prova-home/prova.sh test4Tastiera test5Cerca test6Scarica
       - name: Stacca la rete e riapri
         if: ${{ !cancelled() }}
         run: |
           printf "127.0.0.1 $SITO\n::1 $SITO\n" | sudo tee -a /etc/hosts > /dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; sleep 2
           if curl -s -m 5 -o /dev/null "https://$SITO/"; then echo "il sito risponde ancora: la prova non vale"; exit 1; fi
-          cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test2SenzaRete 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}
+          bash prova-home/prova.sh test2SenzaRete
       - name: Registri e programmi andati in crash
         if: always()
         run: |

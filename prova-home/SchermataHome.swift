@@ -17,6 +17,9 @@ final class SchermataHome: XCTestCase {
         try? FileManager.default.createDirectory(atPath: foto, withIntermediateDirectories: true)
     }
 
+    /// Su iOS 27 XCTest a volte non si accorge che l'app è chiusa: aspetta un minuto, si arrende e la prova finisce lì, segnata come riuscita. Perciò ognuna dice quando è in fondo, e prova.sh dà rosso a chi non l'ha detto.
+    func inFondo(_ prova: String = #function) { print("PAROLE in fondo: \(prova.prefix(while: { $0 != "(" }))") }
+
     func scatta(_ nome: String, _ app: XCUIApplication? = nil) {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(foto)/\(nome).png"))
         if let app { try? app.debugDescription.write(toFile: "\(foto)/\(nome).txt", atomically: true, encoding: .utf8) }
@@ -131,7 +134,7 @@ final class SchermataHome: XCTestCase {
         XCTAssertTrue(aspetta(safari, "Learn more", "0-confronto-safari", 120), "neanche example.com si apre in Safari")
         try mettiSullaHome("Example Domain", "0-")
         let bene = apriIcona("Example Domain", "Learn more", "0-confronto-app"); scatta("0-9-app", web); chiudi()
-        XCTAssertTrue(bene, "neanche example.com si apre dall'icona")
+        XCTAssertTrue(bene, "neanche example.com si apre dall'icona"); inFondo()
     }
 
     func test1MettiSullaHome() throws {
@@ -149,7 +152,7 @@ final class SchermataHome: XCTestCase {
         XCTAssertFalse(web.buttons["ShareButton"].exists, "si è aperta dentro Safari, non come app")
         guard let salva = trova(web, ["Salva"], [.link, .button]) else { throw Manca(cosa: "Salva") }
         salva.tap() // l'app lo dice da sola quando ha messo via tutto per quando manca la rete
-        XCTAssertTrue(aspetta(web, "Pronta anche senza rete", "9b-salva", 120), "non mette via tutto per quando manca la rete"); scatta("9b-salva", web)
+        XCTAssertTrue(aspetta(web, "Pronta anche senza rete", "9b-salva", 120), "non mette via tutto per quando manca la rete"); scatta("9b-salva", web); inFondo()
     }
 
     func test2SenzaRete() throws {
@@ -158,7 +161,7 @@ final class SchermataHome: XCTestCase {
         guard let gioca = trova(web, ["Gioca"]) else { throw Manca(cosa: "Gioca") }
         gioca.tap()
         let rispondi = web.buttons.matching(NSPredicate(format: "label == 'Rispondi' OR label == 'Entra nel capitolo'")).firstMatch
-        XCTAssertTrue(rispondi.waitForExistence(timeout: 20), "senza rete non si gioca"); sleep(1); scatta("11-gioco")
+        XCTAssertTrue(rispondi.waitForExistence(timeout: 20), "senza rete non si gioca"); sleep(1); scatta("11-gioco"); inFondo()
     }
 
     // Dall'icona si deve comportare come un'app, non come una pagina.
@@ -259,7 +262,7 @@ final class SchermataHome: XCTestCase {
         if !scena.waitForExistence(timeout: 25), let riprova = trova(web, ["Riprova"], [.button], attesa: 5) { print("PAROLE dito, la scena non arrivava: riprovo"); sleep(100); riprova.tap() }
         if scena.waitForExistence(timeout: 25) { scena.press(forDuration: 1.6); sleep(2) }
         scatta("17-scena", web); esito("il testo della scena si può scegliere, copiare e tradurre", scelta("17-scena"))
-        print("PAROLE dito, arrivata in fondo"); XCTAssertTrue(male.isEmpty, "sembra ancora un sito: " + male.joined(separator: "; "))
+        inFondo(); XCTAssertTrue(male.isEmpty, "sembra ancora un sito: " + male.joined(separator: "; "))
     }
 
     // Si scrive con la tastiera. I due salvataggi di prova hanno scene già scadute, 60 da scrivere a memoria e 48 da cercare in una lista: ogni corsa ne consuma una.
@@ -319,7 +322,7 @@ final class SchermataHome: XCTestCase {
         casella.typeText("risk"); sleep(1); scatta("19-scritto"); casella.typeText("\n"); sleep(3); scatta("19-risposta", web)
         esito("la risposta scritta arriva", !casella.exists && !dove("Avanti", .button).isNull); esito("dopo la risposta se ne va da sola", !tastiera("19-risposta"))
         esito("dopo la risposta la barra in cima torna al suo posto", fermo(esci, dove("Esci", .button)))
-        XCTAssertTrue(male.isEmpty, "con la tastiera qualcosa non va: " + male.joined(separator: "; "))
+        inFondo(); XCTAssertTrue(male.isEmpty, "con la tastiera qualcosa non va: " + male.joined(separator: "; "))
     }
 
     /// La lista lunga con la ricerca: si tocca una risposta mentre la tastiera è ancora aperta, e il tocco non deve andare perso.
@@ -341,7 +344,7 @@ final class SchermataHome: XCTestCase {
             esito("toccata con la tastiera aperta resta scelta", rispondi.exists && rispondi.isEnabled); esito("scelta la risposta la tastiera se ne va", !tastiera("20-scelta"))
             if rispondi.exists { tocca(rispondi.frame); sleep(3); scatta("20-risposta", web); esito("e si può rispondere", !dove("Avanti", .button).isNull) }
         }
-        XCTAssertTrue(male.isEmpty, "nella lista qualcosa non va: " + male.joined(separator: "; "))
+        inFondo(); XCTAssertTrue(male.isEmpty, "nella lista qualcosa non va: " + male.joined(separator: "; "))
     }
 
     /// «Scarica i progressi» apre il foglio «Condividi»: il file si salva davvero, e chiuso il foglio l'app è ancora lì (un file scaricato la coprirebbe senza un tasto per tornare).
@@ -356,6 +359,6 @@ final class SchermataHome: XCTestCase {
         } else { trova(web, ["Chiudi", "Close", "Fine", "Done"], [.button], attesa: 3)?.tap(); sleep(2) }
         scatta("21-dopo", web); esito("salvato il file l'app è ancora lì", fermo(barra, dove("Gioca", .link)))
         esito("e lo dice", web.staticTexts["Fatto."].firstMatch.exists)
-        XCTAssertTrue(male.isEmpty, "con il file qualcosa non va: " + male.joined(separator: "; "))
+        inFondo(); XCTAssertTrue(male.isEmpty, "con il file qualcosa non va: " + male.joined(separator: "; "))
     }
 }
