@@ -286,7 +286,7 @@ final class SchermataHome: XCTestCase {
         web.pinch(withScale: 2.5, velocity: 2); sleep(2); scatta("15-due-dita")
         esito("due dita non ingrandiscono", uguali("15-prima", "15-due-dita"))
         let carta = web.links.matching(NSPredicate(format: "label CONTAINS 'Ripasso'")).firstMatch
-        if carta.exists { carta.pinch(withScale: 2.5, velocity: 2); sleep(2); scatta("15-due-dita-carta"); esito("due dita sulle carte non ingrandiscono", uguali("15-prima", "15-due-dita-carta")) } else { print("PAROLE dito, la carta «Ripasso» non si trova") }
+        if carta.exists { carta.pinch(withScale: 2.5, velocity: 2); sleep(2); scatta("15-due-dita-carta"); esito("due dita sulle carte non ingrandiscono", uguali("15-prima", "15-due-dita-carta") || abs(dove("Esci", .button).width - 46) < 2) } /* due dita così vicine a volte valgono un tocco e aprono la carta: conta che sia grande come sempre */ else { print("PAROLE dito, la carta «Ripasso» non si trova") }
         _ = daCapo()
 
         for nome in ["Forza", "Sigle"] { (trova(web, [nome], [.link]) ?? trova(web, [nome]))?.tap(); sleep(2) }
@@ -421,7 +421,7 @@ final class SchermataHome: XCTestCase {
         let salva = trova(web, ["Salva su File", "Salva in File", "Save to Files"], [.cell, .button], attesa: 10); esito("si apre il foglio per salvare il file", salva != nil)
         if let salva {
             salva.tap(); sleep(5); scatta("21-dove", web)
-            if let ok = trova(web, ["Salva", "Save"], [.button], attesa: 15) { ok.tap(); sleep(4) } else { print("PAROLE file: manca il tasto per confermare") }
+            if let ok = trova(web, ["Salva", "Save"], [.button], attesa: 15) { ok.tap(); _ = web.staticTexts["Fatto."].firstMatch.waitForExistence(timeout: 60); sleep(2) } else { print("PAROLE file: manca il tasto per confermare") } // su un Mac lento il foglio di iOS ci mette parecchio a salvare e a chiudersi
         } else { trova(web, ["Chiudi", "Close", "Fine", "Done"], [.button], attesa: 3)?.tap(); sleep(2) }
         scatta("21-dopo", web); esito("salvato il file l'app è ancora lì", fermo(barra, dove("Gioca", .link)))
         esito("e lo dice", web.staticTexts["Fatto."].firstMatch.exists)
