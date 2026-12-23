@@ -163,8 +163,9 @@ final class SchermataHome: XCTestCase {
 
     // Dall'icona si deve comportare come un'app, non come una pagina.
 
-    /// Foto fatte mentre il dito tiene ancora: il gesto occupa il filo principale, queste vanno su un altro.
-    @objc func scattaMentreTiene(_ nome: String) { for i in 1...6 { usleep(500_000); scatta("\(nome)-\(i)") } }
+    /// Foto fatte mentre il dito tiene ancora: il gesto occupa il filo principale, queste vanno su un altro. Su un Mac lento finiscono dopo il gesto: chi le guarda aspetta `finite`.
+    let finite = DispatchSemaphore(value: 0)
+    @objc func scattaMentreTiene(_ nome: String) { for i in 1...6 { usleep(500_000); scatta("\(nome)-\(i)") }; finite.signal() }
 
     /// La parte di mezzo della foto in piccolo e in grigio, senza l'orologio, la barra in basso e il bordo dove passa la lineetta dello scorrimento.
     func grigi(_ nome: String) -> [UInt8] {
@@ -210,7 +211,7 @@ final class SchermataHome: XCTestCase {
         let qui = web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: da)), la = web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: a))
         performSelector(inBackground: #selector(scattaMentreTiene(_:)), with: nome)
         qui.press(forDuration: 0.05, thenDragTo: la, withVelocity: .default, thenHoldForDuration: 3)
-        sleep(4)
+        sleep(4); _ = finite.wait(timeout: .now() + 30)
         return !(1...6).contains { !uguali(nome, "\(nome)-\($0)") }
     }
 
