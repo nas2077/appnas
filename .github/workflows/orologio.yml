@@ -5,7 +5,7 @@ on:
     inputs:
       macchina: { description: 'Su quale Mac di GitHub', default: macos-26 }
       prova: { description: 'test7Barra, test8Resti, test9Risposta, test10Zoom, test11Tocchi (anche più di una)', default: test7Barra }
-      siti: { description: 'per test9Risposta gli indirizzi da confrontare, per test11Tocchi la copia che registra i tocchi', default: '' }
+      siti: { description: 'per test9Risposta gli indirizzi da confrontare, per test11Tocchi le copie che registrano i tocchi', default: '' }
 permissions: { contents: read }
 jobs:
   prova:

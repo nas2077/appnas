@@ -220,20 +220,25 @@ final class SchermataHome: XCTestCase {
         inFondo()
     }
 
-    /// L'app vera con dentro un registratore di tocchi (una copia, l'indirizzo sta in SITI): che cosa arriva alla pagina quando si tocca due volte in fretta. g giù, s su, quanti ms dopo quello prima, n se non si poteva fermare, f se fermato, poi che cosa c'era sotto e quanto ha tardato.
+    /// L'app vera con dentro un registratore di tocchi (copie dell'app, gli indirizzi stanno in SITI e l'icona si chiama come il ramo): che cosa arriva alla pagina quando si tocca due volte in fretta, e se si ingrandisce. g giù, s su, quanti ms dopo quello prima, n se non si poteva fermare, f se fermato, poi che cosa c'era sotto e quanto ha tardato.
+    /// Fermare il secondo tocco non basta sempre: capita una volta ogni tanto, più spesso appena aperta l'app, quindi si riapre tante volte.
     func test11Tocchi() throws {
-        let s = (ProcessInfo.processInfo.environment["SITI"] ?? sito).split(separator: " ").map(String.init)[0], indirizzo = "https://\(s)/#k=abcdefghijklmnopqrstuvwxyz"
-        apri(indirizzo); _ = safari.wait(for: .runningForeground, timeout: 30)
-        if !aspetta(safari, "scene su", "t-safari", 120) { safari.terminate(); sleep(3); apri(indirizzo); XCTAssertTrue(aspetta(safari, "scene su", "t-safari-riprova", 240), "la copia non si apre") }
-        sleep(2); try mettiSullaHome("SecNas", "t-")
-        func apre() { chiudi(); molla.activate(); sleep(1); _ = apriIcona("SecNas", "scene su", "t-icona"); sleep(3) }
-        func diario() -> String { sleep(1); return web.descendants(matching: .staticText).matching(NSPredicate(format: "label BEGINSWITH 'diag'")).firstMatch.label }
-        apre(); scatta("t-prima", web)
-        for giro in 1...4 {
-            for (nome, x, y) in [("titolo", 0.17, 0.515), ("data", 0.3, 0.55), ("scene", 0.3, 0.133), ("vuoto", 0.5, 0.515)] {
-                web.coordinate(withNormalizedOffset: .init(dx: x, dy: y)).doubleTap(); sleep(1); let d = diario(); print("PAROLE tocchi \(giro), \(nome): \(d)")
-                if !d.hasPrefix("diag 1.00") { scatta("t-\(giro)-\(nome)", web); apre() }
+        for s in (ProcessInfo.processInfo.environment["SITI"] ?? sito).split(separator: " ").map(String.init) {
+            let icona = s.prefix(while: { $0 != "." }).capitalized, indirizzo = "https://\(s)/#k=abcdefghijklmnopqrstuvwxyz"; var tante = 0, grandi = 0
+            apri(indirizzo); _ = safari.wait(for: .runningForeground, timeout: 30)
+            if !aspetta(safari, "scene su", "t-\(icona)-safari", 120) { safari.terminate(); sleep(3); apri(indirizzo); XCTAssertTrue(aspetta(safari, "scene su", "t-\(icona)-safari-riprova", 240), "la copia non si apre") }
+            sleep(2); try mettiSullaHome(icona, "t-\(icona)-")
+            func apre() { chiudi(); molla.activate(); sleep(1); _ = apriIcona(icona, "scene su", "t-\(icona)-icona"); sleep(2) }
+            func diario() -> String { sleep(1); return web.descendants(matching: .staticText).matching(NSPredicate(format: "label BEGINSWITH 'diag'")).firstMatch.label }
+            for giro in 1...7 {
+                apre(); if giro == 1 { scatta("t-\(icona)-prima", web) }
+                for (nome, x, y) in [("data", 0.5, 0.55), ("titolo", 0.17, 0.515), ("data", 0.3, 0.55), ("titolo", 0.17, 0.515)] {
+                    web.coordinate(withNormalizedOffset: .init(dx: x, dy: y)).doubleTap(); sleep(1); let d = diario(); tante += 1; if d.hasPrefix("diag 1.00") { continue }
+                    grandi += 1; print("PAROLE tocchi \(icona) \(giro), \(nome): \(d)"); scatta("t-\(icona)-\(giro)-\(nome)", web); apre()
+                }
+                web.pinch(withScale: 2.5, velocity: 2); let d = diario(); if !d.hasPrefix("diag 1.00") { print("PAROLE tocchi \(icona) \(giro), due dita: \(d)") }
             }
+            print("PAROLE tocchi \(icona): ingrandita \(grandi) volte su \(tante)"); chiudi()
         }
         inFondo()
     }
