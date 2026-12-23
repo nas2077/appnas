@@ -264,6 +264,12 @@ final class SchermataHome: XCTestCase {
     }
     func fermo(_ a: CGRect, _ b: CGRect) -> Bool { !a.isNull && !b.isNull && abs(a.minY - b.minY) < 3 && abs(a.minX - b.minX) < 3 }
 
+    /// La prima volta la tastiera del finto iPhone può metterci parecchio a uscire: si aspetta di vederla.
+    func esceTastiera(_ foto: String) -> Bool {
+        for _ in 0..<8 { sleep(2); scatta(foto, web); if tastiera(foto) { return true } }
+        return false
+    }
+
     /// Apre l'app dall'icona e arriva alla casella dove si scrive il codice di un altro dispositivo.
     func apriSalva(_ nome: String) -> XCUIElement {
         chiudi(); molla.activate(); sleep(1); XCTAssertTrue(apriIcona("SecNas", "scene su", nome), "non si apre dall'icona"); sleep(2)
@@ -275,8 +281,8 @@ final class SchermataHome: XCTestCase {
     /// La casella resta in vista, la barra in cima non si muove, quella in basso non galleggia a metà schermo, e dopo torna tutto a posto.
     func test4Tastiera() throws {
         let casella = apriSalva("18-app"), alto = web.frame.height, barra = dove("Gioca", .link)
-        scatta("18-salva"); tocca(casella.frame); sleep(3); scatta("18-tastiera", web)
-        esito("si apre toccando il codice", tastiera("18-tastiera")); print("PAROLE tastiera, casella del codice \(casella.frame), schermo \(alto)")
+        scatta("18-salva"); tocca(casella.frame)
+        esito("si apre toccando il codice", esceTastiera("18-tastiera")); print("PAROLE tastiera, casella del codice \(casella.frame), schermo \(alto)")
         esito("nel codice la casella resta in vista", casella.frame.minY > 60 && casella.frame.maxY < alto * 0.58)
         esito("nel codice la barra in basso non galleggia", dove("Gioca", .link).isNull)
         casella.typeText("tastieradellaprovadelfinto\n"); sleep(8); scatta("18-collegato", web)
@@ -284,7 +290,7 @@ final class SchermataHome: XCTestCase {
 
         tocca(dove("Gioca", .link)); sleep(2); tocca(dove("Gioca", .button))
         XCTAssertTrue(casella.waitForExistence(timeout: 20), "la risposta da scrivere non arriva"); sleep(2); scatta("19-domanda", web)
-        let esci = dove("Esci", .button); tocca(casella.frame); sleep(3); scatta("19-tastiera", web); print("PAROLE tastiera, casella del gioco \(casella.frame), Esci \(esci) poi \(dove("Esci", .button))")
+        let esci = dove("Esci", .button); tocca(casella.frame); _ = esceTastiera("19-tastiera"); print("PAROLE tastiera, casella del gioco \(casella.frame), Esci \(esci) poi \(dove("Esci", .button))")
         esito("nel gioco la casella resta in vista", tastiera("19-tastiera") && casella.frame.minY > esci.maxY && casella.frame.maxY < alto * 0.58)
         let domanda = web.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(?s).{36,}")).firstMatch.frame; print("PAROLE tastiera, domanda \(domanda)")
         esito("nel gioco la domanda si legge mentre si scrive", domanda.minY > esci.maxY - 4 && domanda.maxY < casella.frame.minY)
@@ -303,7 +309,7 @@ final class SchermataHome: XCTestCase {
         tocca(dove("Gioca", .link)); sleep(2); tocca(dove("Gioca", .button)); sleep(6); scatta("20-domanda", web)
         let casella = web.searchFields.firstMatch.exists ? web.searchFields.firstMatch : web.textFields.firstMatch
         XCTAssertTrue(casella.exists, "la lista con la ricerca non arriva")
-        let esci = dove("Esci", .button); tocca(casella.frame); sleep(3); scatta("20-tastiera", web); print("PAROLE tastiera, casella della lista \(casella.frame), Esci \(esci) poi \(dove("Esci", .button))")
+        let esci = dove("Esci", .button); tocca(casella.frame); _ = esceTastiera("20-tastiera"); print("PAROLE tastiera, casella della lista \(casella.frame), Esci \(esci) poi \(dove("Esci", .button))")
         esito("nella lista la casella resta in vista", tastiera("20-tastiera") && casella.frame.minY > esci.maxY && casella.frame.maxY < alto * 0.58)
         esito("nella lista la barra in cima resta ferma", fermo(esci, dove("Esci", .button)))
         esito("nella lista la barra in basso non galleggia", dove("Rispondi", .button).isNull)
