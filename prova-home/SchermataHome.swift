@@ -277,10 +277,16 @@ final class SchermataHome: XCTestCase {
         for _ in 0..<9 { web.swipeUp(velocity: .fast) }
         sleep(2); esito("tirata su dal fondo la pagina resta ferma", resta(da: 0.65, a: 0.25, "14-fondo")); _ = daCapo()
 
+        // dove non c'è un tasto e dentro le righe che scorrono da sole Safari ha regole sue: si prova in più punti
         scatta("15-prima"); web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.55)).doubleTap(); sleep(2); scatta("15-due-tocchi")
-        esito("due tocchi non ingrandiscono", uguali("15-prima", "15-due-tocchi"))
+        let ferma = uguali("15-prima", "15-due-tocchi"); esito("due tocchi non ingrandiscono", ferma); if !ferma { _ = daCapo(); scatta("15-prima") }
+        web.coordinate(withNormalizedOffset: .init(dx: 0.17, dy: 0.515)).doubleTap(); sleep(2); scatta("15-due-tocchi-titolo")
+        let ancora = uguali("15-prima", "15-due-tocchi-titolo"); esito("due tocchi su un titolo non ingrandiscono", ancora); if !ancora { _ = daCapo(); scatta("15-prima") }
         web.pinch(withScale: 2.5, velocity: 2); sleep(2); scatta("15-due-dita")
-        esito("due dita non ingrandiscono", uguali("15-prima", "15-due-dita")); _ = daCapo()
+        esito("due dita non ingrandiscono", uguali("15-prima", "15-due-dita"))
+        let carta = web.links.matching(NSPredicate(format: "label CONTAINS 'Ripasso'")).firstMatch
+        if carta.exists { carta.pinch(withScale: 2.5, velocity: 2); sleep(2); scatta("15-due-dita-carta"); esito("due dita sulle carte non ingrandiscono", uguali("15-prima", "15-due-dita-carta")) } else { print("PAROLE dito, la carta «Ripasso» non si trova") }
+        _ = daCapo()
 
         for nome in ["Forza", "Sigle"] { (trova(web, [nome], [.link]) ?? trova(web, [nome]))?.tap(); sleep(2) }
         scatta("16-sigle")
@@ -292,7 +298,10 @@ final class SchermataHome: XCTestCase {
         let scena = web.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(?s).{50,}")).firstMatch
         // se il finto iPhone resta fermo ad aspettare la rete, dopo 20 secondi l'app offre «Riprova»: toccandolo si deve riprendere
         if !scena.waitForExistence(timeout: 25), let riprova = trova(web, ["Riprova"], [.button], attesa: 5) { print("PAROLE dito, la scena non arrivava: riprovo"); sleep(100); riprova.tap() }
-        if scena.waitForExistence(timeout: 25) { scena.press(forDuration: 1.6); sleep(2) }
+        if scena.waitForExistence(timeout: 25) {
+            sleep(1); scatta("17-prima"); scena.doubleTap(); sleep(2); scatta("17-due-tocchi"); esito("due tocchi sul testo della scena non ingrandiscono", uguali("17-prima", "17-due-tocchi"))
+            scena.press(forDuration: 1.6); sleep(2)
+        }
         scatta("17-scena", web); esito("il testo della scena si può scegliere, copiare e tradurre", scelta("17-scena"))
 
         // sapere la risposta non basta: prima di «Avanti» l'app chiede il perché
