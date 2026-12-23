@@ -29,6 +29,15 @@ final class SchermataHome: XCTestCase {
         XCTExpectFailure("già chiusa", options: o) { web.terminate() }
     }
 
+    /// Mentre un foglio sta ancora salendo XCTest non sa dire se un tasto si può toccare, e fermerebbe la prova: qui vale «non ancora», e si riguarda dopo.
+    func toccabile(_ e: XCUIElement) -> Bool {
+        continueAfterFailure = true; defer { continueAfterFailure = false }
+        let o = XCTExpectedFailure.Options(); o.isStrict = false
+        var si = false
+        XCTExpectFailure("si sta ancora muovendo", options: o) { si = e.exists && e.isHittable }
+        return si
+    }
+
     func apri(_ indirizzo: String) { XCUIDevice.shared.system.open(URL(string: indirizzo)!) }
 
     /// Il primo elemento toccabile con una di queste scritte (o identificatori).
@@ -38,7 +47,7 @@ final class SchermataHome: XCTestCase {
         repeat {
             for t in tipi {
                 let q = app.descendants(matching: t).matching(p)
-                for i in 0..<min(q.count, 5) { let e = q.element(boundBy: i); if e.exists && e.isHittable { return e } }
+                for i in 0..<min(q.count, 5) { let e = q.element(boundBy: i); if toccabile(e) { return e } }
             }
             usleep(400_000)
         } while Date() < fine
@@ -98,7 +107,7 @@ final class SchermataHome: XCTestCase {
         while voce == nil && Date().timeIntervalSince(inizio) < 90 {
             voce = trova(safari, nomi, [.cell, .button], attesa: 1); if voce != nil { break }
             if !aperto { // il foglio può metterci diversi secondi a riempirsi
-                if let altro = safari.cells.matching(p).allElementsBoundByIndex.last, altro.exists, altro.isHittable {
+                if let altro = safari.cells.matching(p).allElementsBoundByIndex.last, toccabile(altro) {
                     scatta(n + "5a-pieno", safari); print("PAROLE mostra altro = \(altro.label)"); altro.tap(); aperto = true; sleep(3)
                 }
             } else {
@@ -327,7 +336,7 @@ final class SchermataHome: XCTestCase {
     /// «Scarica i progressi» apre il foglio «Condividi»: il file si salva davvero, e chiuso il foglio l'app è ancora lì (un file scaricato la coprirebbe senza un tasto per tornare).
     func test6Scarica() throws {
         _ = apriSalva("21-app"); let tasto = web.buttons["Scarica i progressi"].firstMatch, barra = dove("Gioca", .link)
-        for _ in 0..<5 where !tasto.isHittable { web.swipeUp(); sleep(1) }
+        for _ in 0..<5 where !toccabile(tasto) { web.swipeUp(); sleep(1) }
         tasto.tap(); sleep(4); scatta("21-foglio", web)
         let salva = trova(web, ["Salva su File", "Salva in File", "Save to Files"], [.cell, .button], attesa: 10); esito("si apre il foglio per salvare il file", salva != nil)
         if let salva {
