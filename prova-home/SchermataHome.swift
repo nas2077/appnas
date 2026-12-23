@@ -301,7 +301,7 @@ final class SchermataHome: XCTestCase {
         XCTAssertTrue(casella.waitForExistence(timeout: 20), "la risposta da scrivere non arriva"); sleep(2); scatta("19-domanda", web)
         let esci = dove("Esci", .button); tocca(casella.frame); _ = esceTastiera("19-tastiera"); print("PAROLE tastiera, casella del gioco \(casella.frame), Esci \(esci) poi \(dove("Esci", .button))")
         esito("nel gioco la casella resta in vista", tastiera("19-tastiera") && casella.frame.minY > esci.maxY && casella.frame.maxY < alto * 0.58)
-        let domanda = web.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(?s).{36,}")).firstMatch.frame; print("PAROLE tastiera, domanda \(domanda)")
+        let domanda = web.staticTexts.matching(NSPredicate(format: "label MATCHES %@ AND NOT label BEGINSWITH 'Non serve'", "(?s).{36,}")).firstMatch.frame; /* non il suggerimento sotto la casella */ print("PAROLE tastiera, domanda \(domanda)")
         esito("nel gioco la domanda si legge mentre si scrive", domanda.minY > esci.maxY - 4 && domanda.maxY < casella.frame.minY)
         esito("nel gioco la barra in cima resta ferma", fermo(esci, dove("Esci", .button)))
         esito("nel gioco la barra in basso non galleggia", dove("Rispondi", .button).isNull)
