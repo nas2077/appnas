@@ -254,7 +254,9 @@ final class SchermataHome: XCTestCase {
         // il testo inglese invece si deve poter tenere premuto: da lì l'iPhone lo traduce
         trova(web, ["Gioca"])?.tap(); sleep(2); trova(web, ["Entra nel capitolo"], attesa: 3)?.tap(); sleep(2)
         let scena = web.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(?s).{50,}")).firstMatch
-        if scena.waitForExistence(timeout: 10) { scena.press(forDuration: 1.6); sleep(2) }
+        // se il finto iPhone resta fermo ad aspettare la rete, dopo 20 secondi l'app offre «Riprova»: toccandolo si deve riprendere
+        if !scena.waitForExistence(timeout: 25), let riprova = trova(web, ["Riprova"], [.button], attesa: 5) { print("PAROLE dito, la scena non arrivava: riprovo"); sleep(100); riprova.tap() }
+        if scena.waitForExistence(timeout: 25) { scena.press(forDuration: 1.6); sleep(2) }
         scatta("17-scena", web); esito("il testo della scena si può scegliere, copiare e tradurre", scelta("17-scena"))
         print("PAROLE dito, arrivata in fondo"); XCTAssertTrue(male.isEmpty, "sembra ancora un sito: " + male.joined(separator: "; "))
     }
@@ -287,6 +289,14 @@ final class SchermataHome: XCTestCase {
         return casella
     }
 
+    /// Una scena sbagliata dalla corsa di prima torna per prima, con le risposte già pronte: si risponde e si va avanti finché ne arriva una con la casella.
+    func finoAllaCasella() {
+        for _ in 0..<8 where !web.textFields.firstMatch.exists && !web.searchFields.firstMatch.exists {
+            let scelta = web.switches.firstMatch; guard scelta.waitForExistence(timeout: 10) else { return }
+            tocca(scelta.frame); sleep(1); tocca(dove("Rispondi", .button)); sleep(2); tocca(dove("Avanti", .button)); sleep(3)
+        }
+    }
+
     /// La casella resta in vista, la barra in cima non si muove, quella in basso non galleggia a metà schermo, e dopo torna tutto a posto.
     func test4Tastiera() throws {
         let casella = apriSalva("18-app"), alto = web.frame.height, barra = dove("Gioca", .link)
@@ -297,7 +307,7 @@ final class SchermataHome: XCTestCase {
         casella.typeText("tastieradellaprovadelfinto\n"); sleep(8); scatta("18-collegato", web)
         esito("dopo il codice la barra in basso torna al suo posto", !tastiera("18-collegato") && fermo(barra, dove("Gioca", .link)))
 
-        tocca(dove("Gioca", .link)); sleep(2); tocca(dove("Gioca", .button))
+        tocca(dove("Gioca", .link)); sleep(2); tocca(dove("Gioca", .button)); sleep(6); finoAllaCasella()
         XCTAssertTrue(casella.waitForExistence(timeout: 20), "la risposta da scrivere non arriva"); sleep(2); scatta("19-domanda", web)
         let esci = dove("Esci", .button); tocca(casella.frame); _ = esceTastiera("19-tastiera"); print("PAROLE tastiera, casella del gioco \(casella.frame), Esci \(esci) poi \(dove("Esci", .button))")
         esito("nel gioco la casella resta in vista", tastiera("19-tastiera") && casella.frame.minY > esci.maxY && casella.frame.maxY < alto * 0.58)
@@ -315,7 +325,7 @@ final class SchermataHome: XCTestCase {
     func test5Cerca() throws {
         let codice = apriSalva("20-app"), alto = web.frame.height
         tocca(codice.frame); sleep(3); codice.typeText("listadellaprovadelfintoxyz\n"); sleep(8); scatta("20-collegato", web)
-        tocca(dove("Gioca", .link)); sleep(2); tocca(dove("Gioca", .button)); sleep(6); scatta("20-domanda", web)
+        tocca(dove("Gioca", .link)); sleep(2); tocca(dove("Gioca", .button)); sleep(6); finoAllaCasella(); scatta("20-domanda", web)
         let casella = web.searchFields.firstMatch.exists ? web.searchFields.firstMatch : web.textFields.firstMatch
         XCTAssertTrue(casella.exists, "la lista con la ricerca non arriva")
         let esci = dove("Esci", .button); tocca(casella.frame); _ = esceTastiera("20-tastiera"); print("PAROLE tastiera, casella della lista \(casella.frame), Esci \(esci) poi \(dove("Esci", .button))")
