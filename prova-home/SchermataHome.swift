@@ -218,7 +218,7 @@ final class SchermataHome: XCTestCase {
 
         // il testo inglese invece si deve poter tenere premuto: da lì l'iPhone lo traduce
         trova(web, ["Gioca"])?.tap(); sleep(2); trova(web, ["Entra nel capitolo"], attesa: 3)?.tap(); sleep(2)
-        let scena = web.staticTexts.matching(NSPredicate(format: "label.length > 50")).firstMatch
+        let scena = web.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(?s).{50,}")).firstMatch
         if scena.waitForExistence(timeout: 10) { scena.press(forDuration: 1.6); esito("il testo della scena si può copiare e tradurre", esce(["Copia", "Copy", "Traduci", "Translate"])) } else { esito("la scena si apre", false) }
         scatta("17-scena", web)
         XCTAssertTrue(male.isEmpty, "sembra ancora un sito: " + male.joined(separator: "; "))
