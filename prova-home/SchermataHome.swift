@@ -138,8 +138,12 @@ final class SchermataHome: XCTestCase {
     }
 
     func test1MettiSullaHome() throws {
-        apri("https://\(sito)/#k=abcdefghijklmnopqrstuvwxyz"); _ = safari.wait(for: .runningForeground, timeout: 30)
-        XCTAssertTrue(aspetta(safari, "scene su", "1-safari", 120), "in Safari i progressi non arrivano"); scatta("1-safari")
+        let indirizzo = "https://\(sito)/#k=abcdefghijklmnopqrstuvwxyz"; apri(indirizzo); _ = safari.wait(for: .runningForeground, timeout: 30)
+        var arrivata = aspetta(safari, "scene su", "1-safari", 120)
+        if !arrivata { // su un Mac appena acceso la rete del finto iPhone a volte non parte, e Safari resta sulla sua pagina vuota
+            safari.terminate(); sleep(3); apri(indirizzo); arrivata = aspetta(safari, "scene su", "1-safari-riprova", 240); print("PAROLE safari: la prima volta non caricava (\(arrivata ? "poi si è aperta" : "e neanche la seconda"))")
+        }
+        XCTAssertTrue(arrivata, "in Safari i progressi non arrivano"); scatta("1-safari")
         // il tasto in cima alla Home: si deve poter toccare senza scorrere
         sleep(2)
         guard let metti = trova(safari, ["Mettila tra le tue app"], [.link], attesa: 20) else { scatta("2-tasto", safari); throw Manca(cosa: "il tasto «Mettila tra le tue app»") }
