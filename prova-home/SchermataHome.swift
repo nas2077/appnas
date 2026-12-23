@@ -178,6 +178,16 @@ final class SchermataHome: XCTestCase {
         inFondo()
     }
 
+    /// Quando un elenco se ne va con dentro una carta storta, Safari pulisce solo il riquadro dell'elenco: l'angolo che ne usciva resta sullo schermo. Quattro modi, uno sotto l'altro (barra.py, /resti): la foto dice quali funzionano.
+    func test8Resti() throws {
+        apri("http://localhost:8080/resti"); _ = safari.wait(for: .runningForeground, timeout: 30)
+        if !aspetta(safari, "pronte", "r-prima", 150) { apri("http://localhost:8080/resti?2"); XCTAssertTrue(aspetta(safari, "pronte", "r-prima-riprova", 240), "la pagina finta non si apre") }
+        chiudiSuggerimenti(); sleep(2); scatta("r-prima", safari)
+        guard let via = trova(safari, ["Togli le carte"], [.button], attesa: 20) else { throw Manca(cosa: "il tasto") }
+        via.tap(); XCTAssertTrue(aspetta(safari, "carte tolte", "r-dopo", 30)); sleep(2); scatta("r-dopo", safari); print("PAROLE resti nella foto: \(resti("r-dopo"))")
+        inFondo()
+    }
+
     func test2SenzaRete() throws {
         chiudi(); molla.activate()
         let bene = apriIcona("SecNas", "scene su", "10-senza-rete"); scatta("10-senza-rete", web); XCTAssertTrue(bene, "senza rete non si apre con i progressi")
@@ -216,6 +226,24 @@ final class SchermataHome: XCTestCase {
             c?.draw(i, in: CGRect(x: 0, y: 0, width: l, height: h))
         }
         for y in 0..<h { for x in 0..<l { let k = (y * l + x) * 4; fai(x * 100 / l, y * 100 / h, Int(v[k]), Int(v[k + 1]), Int(v[k + 2])) } }
+    }
+
+    /// Quante fettine azzurre ci sono: strisce alte pochi punti, che nell'app non esistono (la carta scelta è alta almeno 50).
+    func resti(_ nome: String) -> [String] {
+        guard let i = UIImage(contentsOfFile: "\(foto)/\(nome).png")?.cgImage else { return ["manca la foto"] }
+        let l = i.width / 3, h = i.height / 3; var v = [UInt8](repeating: 0, count: l * h * 4)
+        v.withUnsafeMutableBytes { m in
+            let c = CGContext(data: m.baseAddress, width: l, height: h, bitsPerComponent: 8, bytesPerRow: l * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            c?.draw(i, in: CGRect(x: 0, y: 0, width: l, height: h))
+        }
+        let righe = (0..<h).map { y in (0..<l).filter { x in let k = (y * l + x) * 4; return abs(Int(v[k]) - 122) < 34 && abs(Int(v[k + 1]) - 224) < 22 && abs(Int(v[k + 2]) - 224) < 22 }.count }
+        var out: [String] = [], y = 0
+        while y < h {
+            guard righe[y] > 9 else { y += 1; continue }
+            let da = y; while y < h && righe[y] > 9 { y += 1 }
+            if y - da < 9 { out.append("a \(da), alta \(y - da), larga \(righe[da..<y].max() ?? 0)") }
+        }
+        return out
     }
 
     /// C'è una scritta scelta? Le due palline blu dell'iPhone si vedono solo nella foto, il suo menu non sta tra gli elementi dell'app.
@@ -311,7 +339,7 @@ final class SchermataHome: XCTestCase {
 
         // sapere la risposta non basta: prima di «Avanti» l'app chiede il perché
         web.coordinate(withNormalizedOffset: .init(dx: 0.4, dy: 0.118)).tap(); sleep(1) // un tocco dove non c'è niente chiude il menu del testo scelto
-        let tocchi = finoAdAvanti("17-perche"); scatta("17-spiegazione", web); print("PAROLE dito, prima di «Avanti» ci sono voluti \(tocchi) tocchi")
+        let tocchi = finoAdAvanti("17-perche"); scatta("17-spiegazione", web); esito("la risposta scelta se ne va senza lasciare resti\(rimasti.isEmpty ? "" : " (\(rimasti.joined(separator: "; ")))")", rimasti.isEmpty); print("PAROLE dito, prima di «Avanti» ci sono voluti \(tocchi) tocchi")
         esito("dopo la risposta chiede il perché, e solo dopo c'è «Avanti»", tocchi >= 2)
         web.coordinate(withNormalizedOffset: .init(dx: 0.4, dy: 0.72)).doubleTap(); sleep(2); scatta("17-due-tocchi-spenta") // una risposta già data è un tasto spento
         esito("due tocchi su una risposta già data non ingrandiscono", uguali("17-spiegazione", "17-due-tocchi-spenta"))
@@ -346,6 +374,8 @@ final class SchermataHome: XCTestCase {
         return casella
     }
 
+    var rimasti: [String] = []
+
     /// Una scena con le risposte già pronte: si tocca una risposta, poi un motivo dopo l'altro, finché esce «Avanti». Dice quante volte si è dovuto rispondere (-1: «Avanti» non esce).
     func finoAdAvanti(_ nome: String) -> Int {
         let voce = web.switches.matching(NSPredicate(format: "isEnabled == true")).firstMatch
@@ -355,6 +385,7 @@ final class SchermataHome: XCTestCase {
             for _ in 0..<3 where voce.frame.midY > web.frame.height * 0.82 { web.swipeUp(velocity: .slow); sleep(2) }
             for _ in 0..<3 where voce.frame.midY < web.frame.height * 0.14 { web.swipeDown(velocity: .slow); sleep(2) }
             tocca(voce.frame); sleep(1); scatta("\(nome)-\(n)", web); tocca(dove("Rispondi", .button)); sleep(2)
+            if n == 0 { web.swipeDown(velocity: .slow); sleep(2); scatta("\(nome)-resti"); rimasti = resti("\(nome)-resti") } // la risposta scelta era la prima: sopra il verdetto non ne deve restare nemmeno un angolo
         }
         return -1
     }

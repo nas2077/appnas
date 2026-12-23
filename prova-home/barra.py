@@ -1,12 +1,16 @@
 # Una pagina finta che cambia vestito a comando: serve a vedere come viene l'orologio in alto quando l'app diventa chiara, con un'icona messa prima e una messa dopo.
-# http://localhost:8080/ è la pagina, /v/N sceglie il vestito.
+# http://localhost:8080/ è la pagina, /v/N sceglie il vestito. /resti: una carta storta tolta insieme al suo elenco, in quattro modi, per vedere quando Safari ne lascia una fettina sullo schermo.
 import http.server
 V = [('black-translucent', '#191630', '#191630', '#fff', 'dark'), ('black-translucent', '#ffffff', '#ffffff', '#000', 'light'), ('default', '#ffffff', '#ffffff', '#000', 'light')]
+RESTI = '''<!doctype html><html lang="it"><meta charset="utf-8"><title>Resti</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:12px 16px;background:#fff;color:#000;font:600 16px sans-serif}h3{margin:14px 0;font-size:15px}.p{height:60px}.o{display:grid}.c{height:58px;border-radius:16px;background:#7ae0e0;transform:rotate(-1.1deg)}.ombra{box-shadow:0 0 0 9px #0000}button{width:100%;height:52px;font:700 17px sans-serif}</style>
+<button id="via">Togli le carte</button><h3>A: com'è</h3><div class="p"><div class="o"><div class="c"></div></div></div><h3>B: elenco con un'ombra invisibile</h3><div class="p"><div class="o ombra"><div class="c"></div></div></div><h3>C: prima si raddrizza</h3><div class="p"><div class="o"><div class="c"></div></div></div><h3>D: si raddrizza, ma senza aspettare</h3><div class="p"><div class="o"><div class="c"></div></div></div><h3 id="f">pronte</h3>
+<script>via.onclick=()=>{const[a,b,c,d]=document.querySelectorAll('.p');for(const x of[c,d])x.querySelector('.c').style.transform='none';void c.offsetHeight;document.documentElement.dataset.x=getComputedStyle(c.querySelector('.c')).transform;for(const x of[a,b,c,d])x.innerHTML='<i>tolta</i>';f.textContent='carte tolte'}</script>'''
 n = 0
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         global n
         if self.path.startswith('/v/'): n = int(self.path[3:]); b = str(n)
+        elif self.path.startswith('/resti'): b = RESTI
         else:
             s, t, f, c, m = V[n]
             b = f'''<!doctype html><html lang="it"><meta charset="utf-8"><title>Barra{n}</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Barra{n}">

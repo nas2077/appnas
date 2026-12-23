@@ -1,9 +1,10 @@
-# Come viene l'orologio in alto quando l'app è chiara: pagina finta sul Mac stesso (prova-home/barra.py), solo a mano.
+# Prove su una pagina finta, sul Mac stesso (prova-home/barra.py), solo a mano: come viene l'orologio in alto quando l'app è chiara (test7Barra), cosa resta sullo schermo quando una carta storta se ne va (test8Resti).
 name: orologio in alto
 on:
   workflow_dispatch:
     inputs:
       macchina: { description: 'Su quale Mac di GitHub', default: macos-26 }
+      prova: { description: 'test7Barra oppure test8Resti', default: test7Barra }
 permissions: { contents: read }
 jobs:
   prova:
@@ -30,9 +31,10 @@ jobs:
           xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true # niente presentazione della tastiera la prima volta
           xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
       - name: Pagina finta e foto
+        env: { PROVA: "${{ inputs.prova || 'test7Barra' }}" }
         run: |
           mkdir -p /tmp/schermata; python3 prova-home/barra.py > /tmp/barra.txt 2>&1 &
-          sleep 2; curl -fsS http://localhost:8080/ | head -c 200; bash prova-home/prova.sh test7Barra
+          sleep 2; curl -fsS http://localhost:8080/ | head -c 200; bash prova-home/prova.sh "$PROVA"
       - name: Tieni le foto
         if: always()
         uses: actions/upload-artifact@v4
