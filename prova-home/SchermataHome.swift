@@ -2,7 +2,7 @@ import UIKit
 import XCTest
 
 /// Le mosse vere di una persona: apre la pagina in Safari, mette l'icona sulla schermata Home, la apre e ritrova i suoi progressi.
-/// Il salvataggio di prova ha qualche risposta: se l'app parte vuota al posto di «scene su» scrive «Ci sono … scene».
+/// Il salvataggio di prova ha qualche risposta: se l'app parte vuota al posto di «scene su» c'è la copertina, con «Parti da zero».
 final class SchermataHome: XCTestCase {
     struct Manca: Error { let cosa: String }
 
@@ -210,8 +210,16 @@ final class SchermataHome: XCTestCase {
     /// C'è una scritta scelta? Le due palline blu dell'iPhone si vedono solo nella foto, il suo menu non sta tra gli elementi dell'app.
     func scelta(_ nome: String) -> Bool { var n = 0; colori(nome) { _, _, r, g, b in if b > 200 && r < 70 && g > 80 && g < 170 { n += 1 } }; return n > 20 }
 
-    /// La tastiera è aperta? In fondo allo schermo i suoi tasti sono chiari, l'app è scura.
-    func tastiera(_ nome: String) -> Bool { var n = 0, luce = 0; colori(nome) { x, y, r, g, b in if x > 35 && x < 65 && y > 80 && y < 92 { n += 1; luce += (r + g + b) / 3 } }; return n > 0 && luce / n > 110 }
+    /// La tastiera è aperta? In fondo allo schermo i suoi tasti stanno su un grigio. L'app lì di grigi non ne ha: solo bianco, menta, nero pieno e i suoi colori.
+    func tastiera(_ nome: String) -> Bool {
+        var n = 0, grigi = 0
+        colori(nome) { x, y, r, g, b in
+            guard x > 35 && x < 65 && y > 80 && y < 92 else { return }
+            let alto = max(r, g, b), basso = min(r, g, b); n += 1
+            if alto - basso < 18 && basso > 24 && alto < 250 && !(g > r + 5 && g > b + 5) { grigi += 1 }
+        }
+        return n > 0 && grigi * 100 / n > 12
+    }
 
     func uguali(_ a: String, _ b: String) -> Bool {
         let x = grigi(a), y = grigi(b)
@@ -258,7 +266,7 @@ final class SchermataHome: XCTestCase {
         for _ in 0..<9 { web.swipeUp(velocity: .fast) }
         sleep(2); esito("tirata su dal fondo la pagina resta ferma", resta(da: 0.65, a: 0.25, "14-fondo")); _ = daCapo()
 
-        scatta("15-prima"); web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.3)).doubleTap(); sleep(2); scatta("15-due-tocchi")
+        scatta("15-prima"); web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.55)).doubleTap(); sleep(2); scatta("15-due-tocchi")
         esito("due tocchi non ingrandiscono", uguali("15-prima", "15-due-tocchi"))
         web.pinch(withScale: 2.5, velocity: 2); sleep(2); scatta("15-due-dita")
         esito("due dita non ingrandiscono", uguali("15-prima", "15-due-dita")); _ = daCapo()
