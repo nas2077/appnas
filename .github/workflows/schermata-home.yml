@@ -47,7 +47,7 @@ jobs:
           kill -INT $V; wait $V || true; exit $E
       - name: Scrive con la tastiera
         if: ${{ !cancelled() }}
-        run: cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test4Tastiera 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}
+        run: cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test4Tastiera -only-testing:SchermataHome/SchermataHome/test5Cerca 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}
       - name: Stacca la rete e riapri
         if: ${{ !cancelled() }}
         run: |

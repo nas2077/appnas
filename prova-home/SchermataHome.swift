@@ -22,6 +22,12 @@ final class SchermataHome: XCTestCase {
         if let app { try? app.debugDescription.write(toFile: "\(foto)/\(nome).txt", atomically: true, encoding: .utf8) }
     }
 
+    /// Su iOS 27 l'app a volte si è già chiusa da sola: chiuderla di nuovo non deve far fallire la prova.
+    func chiudi() {
+        let o = XCTExpectedFailure.Options(); o.isStrict = false
+        XCTExpectFailure("già chiusa", options: o) { web.terminate() }
+    }
+
     func apri(_ indirizzo: String) { XCUIDevice.shared.system.open(URL(string: indirizzo)!) }
 
     /// Il primo elemento toccabile con una di queste scritte (o identificatori).
@@ -65,7 +71,7 @@ final class SchermataHome: XCTestCase {
     func apriIcona(_ icona: String, _ testo: String, _ nome: String) -> Bool {
         molla.icons[icona].firstMatch.tap()
         if aspetta(web, testo, nome, 60) { return true }
-        web.terminate(); molla.activate(); sleep(2)
+        chiudi(); molla.activate(); sleep(2)
         molla.icons[icona].firstMatch.tap()
         return aspetta(web, testo, nome + "-riaperta", 90)
     }
@@ -114,7 +120,7 @@ final class SchermataHome: XCTestCase {
         apri("https://example.com/"); _ = safari.wait(for: .runningForeground, timeout: 30)
         XCTAssertTrue(aspetta(safari, "Learn more", "0-confronto-safari", 120), "neanche example.com si apre in Safari")
         try mettiSullaHome("Example Domain", "0-")
-        let bene = apriIcona("Example Domain", "Learn more", "0-confronto-app"); scatta("0-9-app", web); web.terminate()
+        let bene = apriIcona("Example Domain", "Learn more", "0-confronto-app"); scatta("0-9-app", web); chiudi()
         XCTAssertTrue(bene, "neanche example.com si apre dall'icona")
     }
 
@@ -135,7 +141,7 @@ final class SchermataHome: XCTestCase {
     }
 
     func test2SenzaRete() throws {
-        web.terminate(); molla.activate()
+        chiudi(); molla.activate()
         let bene = apriIcona("SecNas", "scene su", "10-senza-rete"); scatta("10-senza-rete", web); XCTAssertTrue(bene, "senza rete non si apre con i progressi")
         guard let gioca = trova(web, ["Gioca"]) else { throw Manca(cosa: "Gioca") }
         gioca.tap()
@@ -160,6 +166,23 @@ final class SchermataHome: XCTestCase {
         }
         return v
     }
+
+    /// La foto a un punto per pixel, a colori: rosso, verde, blu, e uno che non serve.
+    func colori(_ nome: String, _ fai: (Int, Int, Int, Int, Int) -> Void) {
+        guard let i = UIImage(contentsOfFile: "\(foto)/\(nome).png")?.cgImage else { return }
+        let l = i.width / 3, h = i.height / 3; var v = [UInt8](repeating: 0, count: l * h * 4)
+        v.withUnsafeMutableBytes { m in
+            let c = CGContext(data: m.baseAddress, width: l, height: h, bitsPerComponent: 8, bytesPerRow: l * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            c?.draw(i, in: CGRect(x: 0, y: 0, width: l, height: h))
+        }
+        for y in 0..<h { for x in 0..<l { let k = (y * l + x) * 4; fai(x * 100 / l, y * 100 / h, Int(v[k]), Int(v[k + 1]), Int(v[k + 2])) } }
+    }
+
+    /// C'è una scritta scelta? Le due palline blu dell'iPhone si vedono solo nella foto, il suo menu non sta tra gli elementi dell'app.
+    func scelta(_ nome: String) -> Bool { var n = 0; colori(nome) { _, _, r, g, b in if b > 200 && r < 70 && g > 80 && g < 170 { n += 1 } }; return n > 20 }
+
+    /// La tastiera è aperta? In fondo allo schermo i suoi tasti sono chiari, l'app è scura.
+    func tastiera(_ nome: String) -> Bool { var n = 0, luce = 0; colori(nome) { x, y, r, g, b in if x > 35 && x < 65 && y > 80 && y < 92 { n += 1; luce += (r + g + b) / 3 } }; return n > 0 && luce / n > 110 }
 
     func uguali(_ a: String, _ b: String) -> Bool {
         let x = grigi(a), y = grigi(b)
@@ -187,7 +210,7 @@ final class SchermataHome: XCTestCase {
     func test3ComeUnApp() throws {
         var male: [String] = []
         func esito(_ cosa: String, _ bene: Bool) { print("PAROLE dito, \(cosa): \(bene ? "bene" : "MALE")"); if !bene { male.append(cosa) } }
-        func daCapo() -> Bool { web.terminate(); molla.activate(); sleep(1); let ok = apriIcona("SecNas", "scene su", "12-app"); sleep(3); return ok }
+        func daCapo() -> Bool { chiudi(); molla.activate(); sleep(1); let ok = apriIcona("SecNas", "scene su", "12-app"); sleep(3); return ok }
 
         XCTAssertTrue(daCapo(), "non si apre dall'icona")
         for nome in ["Forza", "Gioca"] {
@@ -197,8 +220,8 @@ final class SchermataHome: XCTestCase {
             if menu { _ = daCapo() }
         }
         let scritta = web.staticTexts.matching(NSPredicate(format: "label CONTAINS 'scene su'")).firstMatch
-        scritta.press(forDuration: 1.6); let scelta = esce(["Copia", "Copy", "Cerca", "Traduci"]); scatta("12-premuta-scritta", web)
-        esito("tenere premuta una scritta non la seleziona", !scelta); _ = daCapo()
+        scritta.press(forDuration: 1.6); sleep(2); scatta("12-premuta-scritta", web)
+        esito("tenere premuta una scritta non la seleziona", !scelta("12-premuta-scritta")); _ = daCapo()
 
         esito("tirata giù dalla cima la pagina resta ferma", resta(da: 0.25, a: 0.7, "13-cima"))
         esito("trascinare la barra in basso non fa scorrere la pagina", resta(da: 0.92, a: 0.45, "13-barra")); _ = daCapo()
@@ -219,36 +242,74 @@ final class SchermataHome: XCTestCase {
         // il testo inglese invece si deve poter tenere premuto: da lì l'iPhone lo traduce
         trova(web, ["Gioca"])?.tap(); sleep(2); trova(web, ["Entra nel capitolo"], attesa: 3)?.tap(); sleep(2)
         let scena = web.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(?s).{50,}")).firstMatch
-        if scena.waitForExistence(timeout: 10) { scena.press(forDuration: 1.6); esito("il testo della scena si può copiare e tradurre", esce(["Copia", "Copy", "Traduci", "Translate"])) } else { esito("la scena si apre", false) }
-        scatta("17-scena", web)
+        if scena.waitForExistence(timeout: 10) { scena.press(forDuration: 1.6); sleep(2) }
+        scatta("17-scena", web); esito("il testo della scena si può scegliere, copiare e tradurre", scelta("17-scena"))
         XCTAssertTrue(male.isEmpty, "sembra ancora un sito: " + male.joined(separator: "; "))
     }
 
-    /// Si scrive con la tastiera: la casella resta in vista, la pagina non si ingrandisce, e quando la tastiera se ne va le barre tornano al loro posto.
-    /// Il salvataggio di prova ha 60 scene già scadute che il gioco fa scrivere a memoria (qui se ne consuma una a corsa).
+    // Si scrive con la tastiera. I due salvataggi di prova hanno scene già scadute, 60 da scrivere a memoria e 48 da cercare in una lista: ogni corsa ne consuma una.
+
+    var male: [String] = []
+    func esito(_ cosa: String, _ bene: Bool) { print("PAROLE tastiera, \(cosa): \(bene ? "bene" : "MALE")"); if !bene { male.append(cosa) } }
+    func dove(_ nome: String, _ tipo: XCUIElement.ElementType) -> CGRect {
+        let e = web.descendants(matching: tipo).matching(NSPredicate(format: "label ==[c] %@", nome)).firstMatch
+        return e.exists ? e.frame : .null
+    }
+    func tocca(_ r: CGRect) {
+        guard !r.isNull else { XCTFail("quello che c'era da toccare non c'è"); return }
+        web.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: r.midX, dy: r.midY)).tap()
+    }
+    func fermo(_ a: CGRect, _ b: CGRect) -> Bool { !a.isNull && !b.isNull && abs(a.minY - b.minY) < 3 && abs(a.minX - b.minX) < 3 }
+
+    /// Apre l'app dall'icona e arriva alla casella dove si scrive il codice di un altro dispositivo.
+    func apriSalva(_ nome: String) -> XCUIElement {
+        chiudi(); molla.activate(); sleep(1); XCTAssertTrue(apriIcona("SecNas", "scene su", nome), "non si apre dall'icona"); sleep(2)
+        let casella = web.textFields.firstMatch
+        tocca(dove("Salva", .link)); XCTAssertTrue(casella.waitForExistence(timeout: 20), "manca la casella del codice"); sleep(2)
+        return casella
+    }
+
+    /// La casella resta in vista, la barra in cima non si muove, quella in basso non galleggia a metà schermo, e dopo torna tutto a posto.
     func test4Tastiera() throws {
-        var male: [String] = []
-        func esito(_ cosa: String, _ bene: Bool) { print("PAROLE tastiera, \(cosa): \(bene ? "bene" : "MALE")"); if !bene { male.append(cosa) } }
-        func tasto(_ nome: String) throws -> XCUIElement { if let t = trova(web, [nome], [.link]) ?? trova(web, [nome]) { return t }; scatta("18-manca-\(nome)", web); throw Manca(cosa: nome) }
-        func stessoPosto(_ a: CGRect, _ b: CGRect) -> Bool { abs(a.minY - b.minY) < 2 && abs(a.minX - b.minX) < 2 && abs(a.width - b.width) < 2 }
-        let tastiera = web.keyboards.firstMatch, casella = web.textFields.firstMatch
-        func sopra() -> Bool { tastiera.exists && casella.frame.minY > 50 && casella.frame.maxY <= tastiera.frame.minY && casella.frame.minX >= 0 }
+        let casella = apriSalva("18-app"), alto = web.frame.height, barra = dove("Gioca", .link)
+        scatta("18-salva"); tocca(casella.frame); sleep(3); scatta("18-tastiera", web)
+        esito("si apre toccando il codice", tastiera("18-tastiera")); print("PAROLE tastiera, casella del codice \(casella.frame), schermo \(alto)")
+        esito("nel codice la casella resta in vista", casella.frame.minY > 60 && casella.frame.maxY < alto * 0.58)
+        esito("nel codice la barra in basso non galleggia", dove("Gioca", .link).isNull)
+        casella.typeText("tastieradellaprovadelfinto\n"); sleep(8); scatta("18-collegato", web)
+        esito("dopo il codice la barra in basso torna al suo posto", !tastiera("18-collegato") && fermo(barra, dove("Gioca", .link)))
 
-        web.terminate(); molla.activate(); sleep(1); XCTAssertTrue(apriIcona("SecNas", "scene su", "18-app"), "non si apre dall'icona")
-        try tasto("Salva").tap(); XCTAssertTrue(casella.waitForExistence(timeout: 20), "manca la casella del codice"); sleep(1)
-        let barra = try tasto("Gioca").frame; scatta("18-salva"); casella.tap(); sleep(2); scatta("18-tastiera", web)
-        esito("nel codice la casella resta in vista", sopra()); casella.typeText("tastieradellaprovadelfinto"); sleep(1); scatta("18-scritto")
-        if let collega = trova(web, ["Collega"], attesa: 3) { collega.tap() } else { print("PAROLE tastiera, il tasto Collega sta sotto la tastiera"); casella.typeText("\n") }
-        sleep(8); scatta("18-collegato", web)
-        if tastiera.exists { print("PAROLE tastiera, resta aperta dopo Collega"); trova(web, ["Fine", "Done"], [.button], attesa: 3)?.tap(); sleep(2); scatta("18-chiusa", web) }
-        esito("chiusa la tastiera la barra in basso torna al suo posto", stessoPosto(barra, try tasto("Gioca").frame))
-
-        try tasto("Gioca").tap(); sleep(2); guard let via = trova(web, ["Gioca"], [.button]) else { throw Manca(cosa: "il tasto Gioca") }; via.tap()
-        XCTAssertTrue(casella.waitForExistence(timeout: 20), "la risposta da scrivere non arriva"); sleep(1); scatta("19-domanda", web)
-        let esci = try tasto("Esci").frame; casella.tap(); sleep(2); scatta("19-tastiera", web); esito("nel gioco la casella resta in vista", sopra())
+        tocca(dove("Gioca", .link)); sleep(2); tocca(dove("Gioca", .button))
+        XCTAssertTrue(casella.waitForExistence(timeout: 20), "la risposta da scrivere non arriva"); sleep(2); scatta("19-domanda", web)
+        let esci = dove("Esci", .button); tocca(casella.frame); sleep(3); scatta("19-tastiera", web); print("PAROLE tastiera, casella del gioco \(casella.frame), Esci \(esci) poi \(dove("Esci", .button))")
+        esito("nel gioco la casella resta in vista", tastiera("19-tastiera") && casella.frame.minY > esci.maxY && casella.frame.maxY < alto * 0.58)
+        esito("nel gioco la barra in cima resta ferma", fermo(esci, dove("Esci", .button)))
+        esito("nel gioco la barra in basso non galleggia", dove("Rispondi", .button).isNull)
         casella.typeText("risk"); sleep(1); scatta("19-scritto"); casella.typeText("\n"); sleep(3); scatta("19-risposta", web)
-        esito("la risposta scritta arriva", !casella.exists); esito("la tastiera se ne va da sola", !tastiera.exists)
-        esito("la barra in alto torna al suo posto", stessoPosto(esci, try tasto("Esci").frame))
+        esito("la risposta scritta arriva", !casella.exists && !dove("Avanti", .button).isNull); esito("dopo la risposta se ne va da sola", !tastiera("19-risposta"))
+        esito("dopo la risposta la barra in cima torna al suo posto", fermo(esci, dove("Esci", .button)))
         XCTAssertTrue(male.isEmpty, "con la tastiera qualcosa non va: " + male.joined(separator: "; "))
+    }
+
+    /// La lista lunga con la ricerca: si tocca una risposta mentre la tastiera è ancora aperta, e il tocco non deve andare perso.
+    func test5Cerca() throws {
+        let codice = apriSalva("20-app"), alto = web.frame.height
+        tocca(codice.frame); sleep(3); codice.typeText("listadellaprovadelfintoxyz\n"); sleep(8); scatta("20-collegato", web)
+        tocca(dove("Gioca", .link)); sleep(2); tocca(dove("Gioca", .button)); sleep(6); scatta("20-domanda", web)
+        let casella = web.searchFields.firstMatch.exists ? web.searchFields.firstMatch : web.textFields.firstMatch
+        XCTAssertTrue(casella.exists, "la lista con la ricerca non arriva")
+        let esci = dove("Esci", .button); tocca(casella.frame); sleep(3); scatta("20-tastiera", web); print("PAROLE tastiera, casella della lista \(casella.frame), Esci \(esci) poi \(dove("Esci", .button))")
+        esito("nella lista la casella resta in vista", tastiera("20-tastiera") && casella.frame.minY > esci.maxY && casella.frame.maxY < alto * 0.58)
+        esito("nella lista la barra in cima resta ferma", fermo(esci, dove("Esci", .button)))
+        esito("nella lista la barra in basso non galleggia", dove("Rispondi", .button).isNull)
+        casella.typeText("a"); sleep(1); scatta("20-cercato", web)
+        let sotto = casella.frame.maxY, risposte = web.buttons.allElementsBoundByIndex.map { ($0.label, $0.frame) }.filter { $0.1.minY >= sotto && $0.1.maxY < alto * 0.58 }
+        print("PAROLE tastiera, risposte in vista sopra i tasti: \(risposte.map { $0.0 })"); esito("cercando si vede almeno una risposta", !risposte.isEmpty)
+        if let prima = risposte.first {
+            tocca(prima.1); sleep(3); scatta("20-scelta", web); let rispondi = web.buttons["Rispondi"].firstMatch
+            esito("toccata con la tastiera aperta resta scelta", rispondi.exists && rispondi.isEnabled); esito("scelta la risposta la tastiera se ne va", !tastiera("20-scelta"))
+            if rispondi.exists { tocca(rispondi.frame); sleep(3); scatta("20-risposta", web); esito("e si può rispondere", !dove("Avanti", .button).isNull) }
+        }
+        XCTAssertTrue(male.isEmpty, "nella lista qualcosa non va: " + male.joined(separator: "; "))
     }
 }
