@@ -1,4 +1,4 @@
-# Prova il giro vero in Safari: apre la pagina, aggiunge l'icona alla schermata Home, la apre, controlla i progressi, poi stacca la rete.
+# Prova il giro vero in Safari: apre la pagina, aggiunge l'icona alla schermata Home, la apre, controlla i progressi e come risponde al dito, poi stacca la rete.
 name: schermata Home
 on:
   push:
@@ -7,11 +7,13 @@ on:
   workflow_dispatch: # se i Mac di GitHub sono tutti occupati si può scegliere un altro tipo
     inputs:
       macchina: { description: 'Su quale Mac di GitHub', default: macos-26 }
+      sito: { description: 'Quale indirizzo provare, se non è quello pubblicato', default: secnas.pages.dev }
 permissions: { contents: read }
 jobs:
   prova:
     runs-on: ${{ inputs.macchina || 'macos-26' }}
     timeout-minutes: 45
+    env: { SITO: "${{ inputs.sito || 'secnas.pages.dev' }}", TEST_RUNNER_SITO: "${{ inputs.sito || 'secnas.pages.dev' }}" }
     steps:
       - uses: actions/checkout@v4
       - name: Finto iPhone in italiano
@@ -32,14 +34,21 @@ jobs:
           xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array it-IT; xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string it_IT
           xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
       - name: Confronto con un sito qualsiasi
+        if: env.SITO == 'secnas.pages.dev'
         continue-on-error: true
         run: cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test0Confronto 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}
       - name: Metti sulla schermata Home e apri dall'icona
         run: cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test1MettiSullaHome 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}
-      - name: Stacca la rete e riapri
+      - name: Risponde al dito come un'app
         run: |
-          printf '127.0.0.1 secnas.pages.dev\n::1 secnas.pages.dev\n' | sudo tee -a /etc/hosts > /dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; sleep 2
-          if curl -s -m 5 -o /dev/null https://secnas.pages.dev/; then echo "il sito risponde ancora: la prova non vale"; exit 1; fi
+          xcrun simctl io "$UDID" recordVideo --force /tmp/schermata/dito.mp4 > /dev/null 2>&1 & V=$!
+          E=0; (cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test3ComeUnApp 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}) || E=$?
+          kill -INT $V; wait $V || true; exit $E
+      - name: Stacca la rete e riapri
+        if: ${{ !cancelled() }}
+        run: |
+          printf "127.0.0.1 $SITO\n::1 $SITO\n" | sudo tee -a /etc/hosts > /dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; sleep 2
+          if curl -s -m 5 -o /dev/null "https://$SITO/"; then echo "il sito risponde ancora: la prova non vale"; exit 1; fi
           cd prova-home && xcodebuild test-without-building -project ProvaHome.xcodeproj -scheme Prova -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -only-testing:SchermataHome/SchermataHome/test2SenzaRete 2>&1 | grep -E "error:|XCTAssert|Test Case|Executed|PAROLE" | sort -u; exit ${PIPESTATUS[0]}
       - name: Registri e programmi andati in crash
         if: always()

@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Le mosse vere di una persona: apre la pagina in Safari, mette l'icona sulla schermata Home, la apre e ritrova i suoi progressi.
@@ -9,6 +10,7 @@ final class SchermataHome: XCTestCase {
     let molla = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let web = XCUIApplication(bundleIdentifier: "com.apple.webapp")
     let foto = "/tmp/schermata"
+    let sito = ProcessInfo.processInfo.environment["SITO"] ?? "secnas.pages.dev" // un altro indirizzo per provare una versione non ancora pubblicata
 
     override func setUp() {
         continueAfterFailure = false
@@ -117,7 +119,7 @@ final class SchermataHome: XCTestCase {
     }
 
     func test1MettiSullaHome() throws {
-        apri("https://secnas.pages.dev/#k=abcdefghijklmnopqrstuvwxyz"); _ = safari.wait(for: .runningForeground, timeout: 30)
+        apri("https://\(sito)/#k=abcdefghijklmnopqrstuvwxyz"); _ = safari.wait(for: .runningForeground, timeout: 30)
         XCTAssertTrue(aspetta(safari, "scene su", "1-safari", 120), "in Safari i progressi non arrivano"); scatta("1-safari")
         // il tasto in cima alla Home: si deve poter toccare senza scorrere
         guard let metti = trova(safari, ["Mettila tra le tue app"], [.link], attesa: 20) else { scatta("2-tasto", safari); throw Manca(cosa: "il tasto «Mettila tra le tue app»") }
@@ -139,5 +141,86 @@ final class SchermataHome: XCTestCase {
         gioca.tap()
         let rispondi = web.buttons.matching(NSPredicate(format: "label == 'Rispondi' OR label == 'Entra nel capitolo'")).firstMatch
         XCTAssertTrue(rispondi.waitForExistence(timeout: 20), "senza rete non si gioca"); sleep(1); scatta("11-gioco")
+    }
+
+    // Dall'icona si deve comportare come un'app, non come una pagina.
+
+    /// Foto fatte mentre il dito tiene ancora: il gesto occupa il filo principale, queste vanno su un altro.
+    @objc func scattaMentreTiene(_ nome: String) { for i in 1...6 { usleep(500_000); scatta("\(nome)-\(i)") } }
+
+    /// La parte di mezzo della foto in piccolo e in grigio, senza l'orologio, la barra in basso e il bordo dove passa la lineetta dello scorrimento.
+    func grigi(_ nome: String) -> [UInt8] {
+        guard let i = UIImage(contentsOfFile: "\(foto)/\(nome).png")?.cgImage else { return [] }
+        let l = CGFloat(i.width), h = CGFloat(i.height)
+        guard let p = i.cropping(to: CGRect(x: l * 0.02, y: h * 0.09, width: l * 0.9, height: h * 0.66)) else { return [] }
+        var v = [UInt8](repeating: 0, count: 90 * 144)
+        v.withUnsafeMutableBytes { m in
+            let c = CGContext(data: m.baseAddress, width: 90, height: 144, bitsPerComponent: 8, bytesPerRow: 90, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            c?.draw(p, in: CGRect(x: 0, y: 0, width: 90, height: 144))
+        }
+        return v
+    }
+
+    func uguali(_ a: String, _ b: String) -> Bool {
+        let x = grigi(a), y = grigi(b)
+        guard !x.isEmpty, x.count == y.count else { print("PAROLE foto \(a) o \(b): manca"); return false }
+        let n = zip(x, y).filter { abs(Int($0) - Int($1)) > 24 }.count
+        if n > 0 { print("PAROLE foto \(a) e \(b): \(n) punti diversi su \(x.count)") }
+        return n < x.count / 200
+    }
+
+    /// Trascina in verticale e tiene fermo il dito alla fine: vero se intanto la pagina è rimasta al suo posto.
+    func resta(da: CGFloat, a: CGFloat, _ nome: String) -> Bool {
+        scatta(nome)
+        let qui = web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: da)), la = web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: a))
+        performSelector(inBackground: #selector(scattaMentreTiene(_:)), with: nome)
+        qui.press(forDuration: 0.05, thenDragTo: la, withVelocity: .default, thenHoldForDuration: 3)
+        sleep(4)
+        return !(1...6).contains { !uguali(nome, "\(nome)-\($0)") }
+    }
+
+    /// Dopo aver tenuto premuto: è uscito un menu con una di queste voci?
+    func esce(_ voci: [String]) -> Bool {
+        web.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", voci)).firstMatch.waitForExistence(timeout: 3)
+    }
+
+    func test3ComeUnApp() throws {
+        var male: [String] = []
+        func esito(_ cosa: String, _ bene: Bool) { print("PAROLE dito, \(cosa): \(bene ? "bene" : "MALE")"); if !bene { male.append(cosa) } }
+        func daCapo() -> Bool { web.terminate(); molla.activate(); sleep(1); let ok = apriIcona("SecNas", "scene su", "12-app"); sleep(3); return ok }
+
+        XCTAssertTrue(daCapo(), "non si apre dall'icona")
+        for nome in ["Forza", "Gioca"] {
+            guard let tasto = trova(web, [nome], [.link]) ?? trova(web, [nome]) else { throw Manca(cosa: nome) }
+            tasto.press(forDuration: 1.6); let menu = esce(["Copia link", "Copy Link", "Apri", "Open"]); scatta("12-premuto-\(nome)", web)
+            esito("tenere premuto \(nome) non fa uscire il menu dei link", !menu)
+            if menu { _ = daCapo() }
+        }
+        let scritta = web.staticTexts.matching(NSPredicate(format: "label CONTAINS 'scene su'")).firstMatch
+        scritta.press(forDuration: 1.6); let scelta = esce(["Copia", "Copy", "Cerca", "Traduci"]); scatta("12-premuta-scritta", web)
+        esito("tenere premuta una scritta non la seleziona", !scelta); _ = daCapo()
+
+        esito("tirata giù dalla cima la pagina resta ferma", resta(da: 0.25, a: 0.7, "13-cima"))
+        esito("trascinare la barra in basso non fa scorrere la pagina", resta(da: 0.92, a: 0.45, "13-barra")); _ = daCapo()
+        web.swipeUp(); sleep(2); scatta("14-a-meta")
+        for _ in 0..<9 { web.swipeUp(velocity: .fast) }
+        sleep(2); esito("tirata su dal fondo la pagina resta ferma", resta(da: 0.65, a: 0.25, "14-fondo")); _ = daCapo()
+
+        scatta("15-prima"); web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.3)).doubleTap(); sleep(2); scatta("15-due-tocchi")
+        esito("due tocchi non ingrandiscono", uguali("15-prima", "15-due-tocchi"))
+        web.pinch(withScale: 2.5, velocity: 2); sleep(2); scatta("15-due-dita")
+        esito("due dita non ingrandiscono", uguali("15-prima", "15-due-dita")); _ = daCapo()
+
+        for nome in ["Forza", "Sigle"] { (trova(web, [nome], [.link]) ?? trova(web, [nome]))?.tap(); sleep(2) }
+        scatta("16-sigle")
+        web.coordinate(withNormalizedOffset: .init(dx: 0.002, dy: 0.5)).press(forDuration: 0.05, thenDragTo: web.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.5)))
+        sleep(3); scatta("16-dal-bordo"); esito("strisciare dal bordo non torna alla schermata di prima", uguali("16-sigle", "16-dal-bordo")); _ = daCapo()
+
+        // il testo inglese invece si deve poter tenere premuto: da lì l'iPhone lo traduce
+        trova(web, ["Gioca"])?.tap(); sleep(2); trova(web, ["Entra nel capitolo"], attesa: 3)?.tap(); sleep(2)
+        let scena = web.staticTexts.matching(NSPredicate(format: "label.length > 50")).firstMatch
+        if scena.waitForExistence(timeout: 10) { scena.press(forDuration: 1.6); esito("il testo della scena si può copiare e tradurre", esce(["Copia", "Copy", "Traduci", "Translate"])) } else { esito("la scena si apre", false) }
+        scatta("17-scena", web)
+        XCTAssertTrue(male.isEmpty, "sembra ancora un sito: " + male.joined(separator: "; "))
     }
 }
