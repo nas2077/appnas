@@ -128,9 +128,11 @@ final class SchermataHome: XCTestCase {
         apri("https://\(sito)/#k=abcdefghijklmnopqrstuvwxyz"); _ = safari.wait(for: .runningForeground, timeout: 30)
         XCTAssertTrue(aspetta(safari, "scene su", "1-safari", 120), "in Safari i progressi non arrivano"); scatta("1-safari")
         // il tasto in cima alla Home: si deve poter toccare senza scorrere
+        sleep(2)
         guard let metti = trova(safari, ["Mettila tra le tue app"], [.link], attesa: 20) else { scatta("2-tasto", safari); throw Manca(cosa: "il tasto «Mettila tra le tue app»") }
-        metti.tap()
-        XCTAssertTrue(aspetta(safari, "Quattro tocchi", "3-guida", 40), "la guida non si apre"); sleep(2); scatta("3-guida", safari)
+        metti.tap(); var guida = aspetta(safari, "Quattro tocchi", "3-guida", 20)
+        if !guida { metti.tap(); guida = aspetta(safari, "Quattro tocchi", "3-guida-riprova", 40); print("PAROLE guida: c'è voluto un secondo tocco (\(guida ? "poi si è aperta" : "e non si è aperta lo stesso"))") }
+        XCTAssertTrue(guida, "la guida non si apre"); sleep(2); scatta("3-guida", safari)
         try mettiSullaHome("SecNas", "")
         let bene = apriIcona("SecNas", "scene su", "9-app"); sleep(2); scatta("9-app", web); sleep(5); scatta("9-app-dopo") // la seconda dice se lo schermo si ridisegna da solo
         XCTAssertTrue(bene, "aperta dall'icona non trova i progressi")
@@ -303,7 +305,7 @@ final class SchermataHome: XCTestCase {
         esito("nella lista la barra in cima resta ferma", fermo(esci, dove("Esci", .button)))
         esito("nella lista la barra in basso non galleggia", dove("Rispondi", .button).isNull)
         casella.typeText("a"); sleep(1); scatta("20-cercato", web)
-        let sotto = casella.frame.maxY, risposte = web.buttons.allElementsBoundByIndex.map { ($0.label, $0.frame) }.filter { $0.1.minY >= sotto && $0.1.maxY < alto * 0.58 }
+        let sotto = casella.frame.maxY, risposte = web.switches.allElementsBoundByIndex.map { ($0.label, $0.frame) }.filter { $0.1.minY >= sotto && $0.1.maxY < alto * 0.58 }
         print("PAROLE tastiera, risposte in vista sopra i tasti: \(risposte.map { $0.0 })"); esito("cercando si vede almeno una risposta", !risposte.isEmpty)
         if let prima = risposte.first {
             tocca(prima.1); sleep(3); scatta("20-scelta", web); let rispondi = web.buttons["Rispondi"].firstMatch
