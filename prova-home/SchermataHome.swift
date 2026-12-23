@@ -264,7 +264,7 @@ final class SchermataHome: XCTestCase {
         scatta("17-scena", web); esito("il testo della scena si può scegliere, copiare e tradurre", scelta("17-scena"))
 
         // sapere la risposta non basta: prima di «Avanti» l'app chiede il perché
-        tocca(dove("Oggi", .staticText)); sleep(1) // chiude il menu del testo scelto
+        web.coordinate(withNormalizedOffset: .init(dx: 0.4, dy: 0.118)).tap(); sleep(1) // un tocco dove non c'è niente chiude il menu del testo scelto
         let tocchi = finoAdAvanti("17-perche"); scatta("17-spiegazione", web); print("PAROLE dito, prima di «Avanti» ci sono voluti \(tocchi) tocchi")
         esito("dopo la risposta chiede il perché, e solo dopo c'è «Avanti»", tocchi >= 2)
         inFondo(); XCTAssertTrue(male.isEmpty, "sembra ancora un sito: " + male.joined(separator: "; "))
