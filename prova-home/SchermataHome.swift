@@ -188,6 +188,20 @@ final class SchermataHome: XCTestCase {
         inFondo()
     }
 
+    /// L'app vera in Safari, su più indirizzi: si tocca la prima risposta, «Rispondi», e si guarda se della carta azzurra resta un angolo sopra il verdetto. SITI="indirizzo indirizzo".
+    func test9Risposta() throws {
+        let siti = (ProcessInfo.processInfo.environment["SITI"] ?? sito).split(separator: " ").map(String.init)
+        for (i, s) in siti.enumerated() {
+            apri("https://\(s)/#partita"); _ = safari.wait(for: .runningForeground, timeout: 30); sleep(6); chiudiSuggerimenti()
+            for _ in 0..<12 where !safari.switches.firstMatch.exists { trova(safari, ["Entra nel capitolo", "Inizia a giocare"], [.button], attesa: 12)?.tap(); sleep(3) }
+            guard safari.switches.firstMatch.waitForExistence(timeout: 20) else { scatta("s\(i)-niente", safari); print("PAROLE \(s): la prima scena non arriva"); continue }
+            for _ in 0..<3 where safari.switches.firstMatch.frame.midY > safari.frame.height * 0.75 { safari.swipeUp(velocity: .slow); sleep(2) }
+            safari.switches.firstMatch.tap(); sleep(1); scatta("s\(i)-scelta", safari); trova(safari, ["Rispondi"])?.tap(); sleep(3); scatta("s\(i)-dopo", safari); let subito = resti("s\(i)-dopo")
+            safari.swipeDown(velocity: .slow); sleep(2); scatta("s\(i)-su", safari); print("PAROLE \(s): resti subito \(subito), scorrendo in su \(resti("s\(i)-su"))")
+        }
+        inFondo()
+    }
+
     func test2SenzaRete() throws {
         chiudi(); molla.activate()
         let bene = apriIcona("SecNas", "scene su", "10-senza-rete"); scatta("10-senza-rete", web); XCTAssertTrue(bene, "senza rete non si apre con i progressi")

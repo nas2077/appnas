@@ -4,7 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       macchina: { description: 'Su quale Mac di GitHub', default: macos-26 }
-      prova: { description: 'test7Barra oppure test8Resti', default: test7Barra }
+      prova: { description: 'test7Barra, test8Resti, test9Risposta (anche più di una)', default: test7Barra }
+      siti: { description: 'per test9Risposta: gli indirizzi da confrontare', default: '' }
 permissions: { contents: read }
 jobs:
   prova:
@@ -31,10 +32,10 @@ jobs:
           xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true # niente presentazione della tastiera la prima volta
           xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
       - name: Pagina finta e foto
-        env: { PROVA: "${{ inputs.prova || 'test7Barra' }}" }
+        env: { PROVA: "${{ inputs.prova || 'test7Barra' }}", TEST_RUNNER_SITI: "${{ inputs.siti }}" }
         run: |
           mkdir -p /tmp/schermata; python3 prova-home/barra.py > /tmp/barra.txt 2>&1 &
-          sleep 2; curl -fsS http://localhost:8080/ | head -c 200; bash prova-home/prova.sh "$PROVA"
+          sleep 2; curl -fsS http://localhost:8080/ | head -c 200; bash prova-home/prova.sh $PROVA
       - name: Tieni le foto
         if: always()
         uses: actions/upload-artifact@v4
