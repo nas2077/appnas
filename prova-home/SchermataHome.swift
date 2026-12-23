@@ -312,4 +312,19 @@ final class SchermataHome: XCTestCase {
         }
         XCTAssertTrue(male.isEmpty, "nella lista qualcosa non va: " + male.joined(separator: "; "))
     }
+
+    /// «Scarica i progressi» apre il foglio «Condividi»: il file si salva davvero, e chiuso il foglio l'app è ancora lì (un file scaricato la coprirebbe senza un tasto per tornare).
+    func test6Scarica() throws {
+        _ = apriSalva("21-app"); let tasto = web.buttons["Scarica i progressi"].firstMatch, barra = dove("Gioca", .link)
+        for _ in 0..<5 where !tasto.isHittable { web.swipeUp(); sleep(1) }
+        tasto.tap(); sleep(4); scatta("21-foglio", web)
+        let salva = trova(web, ["Salva su File", "Salva in File", "Save to Files"], [.cell, .button], attesa: 10); esito("si apre il foglio per salvare il file", salva != nil)
+        if let salva {
+            salva.tap(); sleep(5); scatta("21-dove", web)
+            if let ok = trova(web, ["Salva", "Save"], [.button], attesa: 15) { ok.tap(); sleep(4) } else { print("PAROLE file: manca il tasto per confermare") }
+        } else { trova(web, ["Chiudi", "Close", "Fine", "Done"], [.button], attesa: 3)?.tap(); sleep(2) }
+        scatta("21-dopo", web); esito("salvato il file l'app è ancora lì", fermo(barra, dove("Gioca", .link)))
+        esito("e lo dice", web.staticTexts["Fatto."].firstMatch.exists)
+        XCTAssertTrue(male.isEmpty, "con il file qualcosa non va: " + male.joined(separator: "; "))
+    }
 }
