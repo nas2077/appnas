@@ -262,6 +262,11 @@ final class SchermataHome: XCTestCase {
         if !scena.waitForExistence(timeout: 25), let riprova = trova(web, ["Riprova"], [.button], attesa: 5) { print("PAROLE dito, la scena non arrivava: riprovo"); sleep(100); riprova.tap() }
         if scena.waitForExistence(timeout: 25) { scena.press(forDuration: 1.6); sleep(2) }
         scatta("17-scena", web); esito("il testo della scena si può scegliere, copiare e tradurre", scelta("17-scena"))
+
+        // sapere la risposta non basta: prima di «Avanti» l'app chiede il perché
+        tocca(dove("Oggi", .staticText)); sleep(1) // chiude il menu del testo scelto
+        let tocchi = finoAdAvanti("17-perche"); scatta("17-spiegazione", web); print("PAROLE dito, prima di «Avanti» ci sono voluti \(tocchi) tocchi")
+        esito("dopo la risposta chiede il perché, e solo dopo c'è «Avanti»", tocchi >= 2)
         inFondo(); XCTAssertTrue(male.isEmpty, "sembra ancora un sito: " + male.joined(separator: "; "))
     }
 
@@ -293,11 +298,24 @@ final class SchermataHome: XCTestCase {
         return casella
     }
 
+    /// Una scena con le risposte già pronte: si tocca una risposta, poi un motivo dopo l'altro, finché esce «Avanti». Dice quante volte si è dovuto rispondere (-1: «Avanti» non esce).
+    func finoAdAvanti(_ nome: String) -> Int {
+        let voce = web.switches.matching(NSPredicate(format: "isEnabled == true")).firstMatch
+        for n in 0..<12 {
+            if !dove("Avanti", .button).isNull { return n }
+            guard voce.waitForExistence(timeout: 10) else { return -1 }
+            for _ in 0..<3 where voce.frame.midY > web.frame.height * 0.82 { web.swipeUp(velocity: .slow); sleep(2) }
+            for _ in 0..<3 where voce.frame.midY < web.frame.height * 0.14 { web.swipeDown(velocity: .slow); sleep(2) }
+            tocca(voce.frame); sleep(1); scatta("\(nome)-\(n)", web); tocca(dove("Rispondi", .button)); sleep(2)
+        }
+        return -1
+    }
+
     /// Una scena sbagliata dalla corsa di prima torna per prima, con le risposte già pronte: si risponde e si va avanti finché ne arriva una con la casella.
     func finoAllaCasella() {
         for _ in 0..<8 where !web.textFields.firstMatch.exists && !web.searchFields.firstMatch.exists {
-            let scelta = web.switches.firstMatch; guard scelta.waitForExistence(timeout: 10) else { return }
-            tocca(scelta.frame); sleep(1); tocca(dove("Rispondi", .button)); sleep(2); tocca(dove("Avanti", .button)); sleep(3)
+            guard web.switches.firstMatch.waitForExistence(timeout: 10) else { return }
+            _ = finoAdAvanti("19-perche"); tocca(dove("Avanti", .button)); sleep(3)
         }
     }
 
