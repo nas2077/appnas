@@ -308,6 +308,8 @@ final class SchermataHome: XCTestCase {
         web.coordinate(withNormalizedOffset: .init(dx: 0.4, dy: 0.118)).tap(); sleep(1) // un tocco dove non c'è niente chiude il menu del testo scelto
         let tocchi = finoAdAvanti("17-perche"); scatta("17-spiegazione", web); print("PAROLE dito, prima di «Avanti» ci sono voluti \(tocchi) tocchi")
         esito("dopo la risposta chiede il perché, e solo dopo c'è «Avanti»", tocchi >= 2)
+        web.coordinate(withNormalizedOffset: .init(dx: 0.4, dy: 0.72)).doubleTap(); sleep(2); scatta("17-due-tocchi-spenta") // una risposta già data è un tasto spento
+        esito("due tocchi su una risposta già data non ingrandiscono", uguali("17-spiegazione", "17-due-tocchi-spenta"))
         inFondo(); XCTAssertTrue(male.isEmpty, "sembra ancora un sito: " + male.joined(separator: "; "))
     }
 
