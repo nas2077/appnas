@@ -2,8 +2,8 @@
   "id": "secnas",
   "nome": "SecNas",
   "indirizzo": "https://secnas.pages.dev/",
-  "sfondo": "#191630",
-  "scuro": true,
+  "sfondo": "#effdec",
+  "scuro": false,
   "sottotitolo": "La Security+ imparata giocando",
   "descrizione": "Impari la Security+ (SY0-801) rispondendo a scene dentro una storia, una alla volta. Quello che sbagli torna finché non lo sai. Funziona anche senza rete.\n\nApp personale e non ufficiale: non è legata a CompTIA."
 }
